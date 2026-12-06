@@ -2,8 +2,8 @@
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07070d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="format-detection" content="telephone=no">
-<title>IP JOKER - Fixed</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23a855f7'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%F0%9F%83%8F%3C/text%3E%3C/svg%3E">
+<title>GOTHAM — European Proxy &amp; VPN</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23a855f7'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle'%3E%F0%9F%A6%87%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#07070d;--c1:#12121d;--c2:#191927;--bd:#2a2a42;--ac:#a855f7;--ac2:#c084fc;--rgb:168,85,247;--fg:#eceaf7;--mu:#8a89a3;--ok:#22c55e;--bad:#f43f5e;--am:#f59e0b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -66,6 +66,7 @@ pre{direction:ltr;text-align:left;font:11px/1.6 ui-monospace,Menlo,monospace;whi
     connect:(host,port,type)=>call("connect",{host,port,type}),
     disconnect:()=>call("disconnect",{}),
     getStatus:()=>call("status",{}),
+    speedTest:()=>call("speedTest",{}),
     saveProfile:(host,port,type)=>call("save",{host,port,type},false),
     saveCurrentProfile:(host,port,type)=>call("save",{host,port,type},false),
     getSavedProfiles:()=>"[]",
@@ -74,9 +75,9 @@ pre{direction:ltr;text-align:left;font:11px/1.6 ui-monospace,Menlo,monospace;whi
   };
 })();
 </script></head><body>
-<div class="top-brand"><span class="dev">Developer: Ermiya &amp; Abbas</span><span class="telegram-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#229ED9"/><path d="M18.7 6.8 16.3 18c-.18.8-.65.98-1.32.61l-3.65-2.69-1.76 1.7c-.2.2-.36.36-.74.36l.26-3.72 6.77-6.12c.3-.26-.07-.4-.47-.14L7.02 13.2l-3.6-1.13c-.78-.24-.8-.78.16-1.15l14.1-5.44c.65-.24 1.22.16 1.02 1.32Z" fill="#fff"/></svg><span>tel : IP_JOKER</span></span></div>
-<header><div class="logo">🃏</div><h1>IP JOKER<small>پروکسی‌یاب · DNS · ابزار شبکه</small></h1><div class="dot" id="net"><i></i><span>آنلاین</span></div></header>
-<div id="view"></div><nav id="nav"></nav>
+<div class="top-brand"><span class="dev">GOTHAM NETWORK ENGINE · EUROPEAN PROXY &amp; VPN</span></div>
+<header><div class="logo">🦇</div><h1>GOTHAM<small>پروکسی‌یاب اروپا · VPN داخلی · DNS</small></h1><div class="dot" id="net"><i></i><span>آنلاین</span></div></header>
+<div id="view"></div><div id="view"></div><nav id="nav"></nav>
 <script>
 const $=s=>document.querySelector(s),H=(s,h)=>{const e=$(s);if(e)e.innerHTML=h;return e},T=(s,t)=>{const e=$(s);if(e)e.textContent=t};
 const st={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -97,8 +98,8 @@ function render(t){S.tab=t;H("#nav",TABS.map(x=>`<button class="${x[0]==t?"on":"
 function go(t){if(location.hash.slice(1)!=t){try{location.hash=t;return}catch(e){}}render(t)}
 addEventListener("hashchange",()=>{const t=location.hash.slice(1);render(V[t]?t:"dash")});
 const HTTPS=location.protocol=="https:";
-const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
-const NH=()=>NATIVE&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorHttp;
+const NATIVE=!!(window.IPJokerVPN&&typeof window.IPJokerVPN.connect==="function");
+const NH=()=>NATIVE?window.IPJokerVPN:null;
 const NOHTTPS='<div class="note"><b class="a">⚠️ این صفحه روی https باز شده</b><br>ممکن است مرورگر/وب‌ویو درخواست http را مسدود کند. در APK باید cleartext و mixed-content فعال باشد، وگرنه همه تست‌ها ناموفق می‌شوند.</div>';
 const flagOf=c=>c&&c.length==2?String.fromCodePoint(...[...c.toUpperCase()].map(x=>127397+x.charCodeAt(0))):"🌐";
 async function tf(u,ms=12000,o={}){const c=new AbortController(),id=setTimeout(()=>c.abort(),ms);try{return await fetch(u,{...o,signal:c.signal})}finally{clearTimeout(id)}}
@@ -130,10 +131,10 @@ ${HTTPS?NOHTTPS:""}
 <div class="card"><h3><b>🔌</b>پروکسی</h3>
 <div class="row"><input id="ph" placeholder="IP یا دامنه" value="${esc(p.host)}" oninput="rd()"><input id="pp" class="fx" placeholder="پورت" inputmode="numeric" value="${esc(p.port)}" oninput="rd()"></div>
 <div class="seg" id="seg">${["HTTP","HTTPS","SOCKS5"].map(t=>`<span class="${p.type==t?"on":""}" onclick="S.proxy.type='${t}';rd();V.dash()">${t}</span>`).join("")}</div>
-<div class="row"><button class="btn" id="connectBtn" onclick="connectProxy()">🔌 اتصال</button><button class="btn dng" id="disconnectBtn" onclick="disconnectProxy()">⏹ قطع اتصال</button></div><div id="connStatus" class="mu">وضعیت اتصال پس از آماده‌شدن موتور VPN نمایش داده می‌شود.</div><div class="row"><button class="btn" id="tb" onclick="testProxy()">🧪 بررسی دسترسی پورت</button><button class="btn alt" onclick="stabProxy()">📊 تست پایداری</button></div>
+<div class="row"><button class="btn" id="connectBtn" onclick="connectProxy()">🔌 اتصال</button><button class="btn dng" id="disconnectBtn" onclick="disconnectProxy()">⏹ قطع اتصال</button></div><div id="connStatus" class="mu">وضعیت اتصال پس از آماده‌شدن موتور VPN نمایش داده می‌شود.</div><button class="btn alt full" id="speedBtn" onclick="testTunnelSpeed()">🚀 تست سرعت واقعی از داخل VPN</button><div id="speedStatus" class="mu"></div><div class="row"><button class="btn" id="tb" onclick="testProxy()">🧪 بررسی دسترسی پورت</button><button class="btn alt" onclick="stabProxy()">📊 تست پایداری</button></div>
 <div class="row"><button class="btn alt" onclick="secProxy()">🛡 بررسی امنیت</button><button class="btn alt" onclick="saveP()">💾 ذخیره</button></div><div class="row"><button class="btn alt" onclick="copyP()">📋 کپی آدرس</button></div>
 <div id="pr" class="mu"></div></div>
-<div class="note"><b class="a">محدودیت مرورگر:</b> این نسخهٔ HTML به‌تنهایی نمی‌تواند VPN/Proxy کل گوشی را روشن یا خاموش کند؛ برای اتصال واقعی باید در APK یک Android VPNService یا افزونهٔ بومی پیاده‌سازی شود. بررسی پورت هم به‌تنهایی ثابت نمی‌کند که سرور واقعاً پروکسی است.</div>
+<div class="note"><b>موتور اتصال:</b> داخل APK، sing-box از سرویس VPN اندروید استفاده می‌کند. پس از اتصال، GOTHAM تلاش می‌کند IP خروجی اینترنت را بررسی کند. این قابلیت در فایل HTML داخل مرورگر مستقل قابل اجرا نیست و فقط در APK بومی فعال است.</div>
 <div class="card"><h3><b>💾</b>ذخیره‌شده‌ها</h3>${S.saved.length?S.saved.map((s,i)=>`<div class="item"><span class="m">${esc(s.host)}:${esc(s.port)}<small>${esc(s.type)}</small></span><button class="btn sm" onclick="useP(${i})">استفاده</button><button class="btn sm alt" onclick="delP(${i})">🗑</button></div>`).join(""):'<div class="empty">هنوز پروکسی‌ای ذخیره نکرده‌ای</div>'}</div>`);setHero();if(!S.geo&&!S.busy.geo)myIp()};
 function anaMine(){if(!S.geo)return toast("اول IP را بگیر");const ip=S.geo.ip;go("tools");setTimeout(()=>{const i=$("#ai");if(i){i.value=ip;analyze()}},250)}
 function setHero(){const g=S.geo;T("#hf",g?(g.flag&&g.flag.emoji)||"🌐":"🃏");if(S.busy.geo){H("#hip",'<span class="sk"></span>');return}T("#hip",g?g.ip:"—");T("#hm",g?`${g.country||""}${g.city?" · "+g.city:""}${g.connection&&g.connection.isp?" · "+g.connection.isp:""}`:S.gerr||"IP و کشور خروجی شبکه‌ات")}
@@ -142,7 +143,32 @@ function rd(){const h=$("#ph"),p=$("#pp");if(h)S.proxy.host=h.value.trim();if(p)
 // اتصال واقعی فقط از طریق پل بومی APK امکان‌پذیر است؛ HTML معمولی اجازهٔ تغییر پروکسی سیستم را ندارد.
 function nativeProxyBridge(){return window.IPJokerVPN||window.Capacitor?.Plugins?.IPJokerVPN||window.Capacitor?.Plugins?.ProxyVPN||null}
 function syncNativeSaved(){try{const b=nativeProxyBridge();if(!b||!b.getSavedProfiles)return;const a=JSON.parse(b.getSavedProfiles()||"[]");if(Array.isArray(a)){const m=new Map;[...a,...S.saved].forEach(x=>{if(x&&x.host&&x.port)m.set(x.host+":"+x.port+":"+(x.type||"HTTP"),{host:String(x.host),port:String(x.port),type:x.type||"HTTP"})});S.saved=[...m.values()];st.set("saved",S.saved)}}catch(e){L("WARN","native saved profiles: "+e.message)}}
-async function connectProxy(){const p=rd();if(!p.host||!p.port)return toast("اول IP و پورت را وارد کن");const b=nativeProxyBridge();if(!b||typeof b.connect!=="function"){T("#connStatus","❌ پل بومی اتصال در این APK وجود ندارد.");return toast("سرویس بومی در دسترس نیست")}saveP(true);const btn=$("#connectBtn");if(btn)btn.disabled=true;T("#connStatus","در حال راه‌اندازی VPN واقعی...");try{const r=await b.connect(p.host,String(+p.port),p.type);T("#connStatus",r.message||"پاسخ سرویس دریافت شد");if(r.ok)toast("VPN متصل شد ✓");else toast("اتصال ناموفق بود")}catch(e){T("#connStatus","❌ اتصال ناموفق: "+(e?.message||e));}finally{if(btn)btn.disabled=false}}
+async function connectProxy(){
+ const p=rd();if(!p.host||!p.port)return toast("اول IP و پورت را وارد کن");
+ const b=nativeProxyBridge();
+ if(!b||typeof b.connect!=="function"){T("#connStatus","❌ موتور VPN بومی در این APK در دسترس نیست.");return toast("این قابلیت فقط در APK فعال است")}
+ saveP(true);const btn=$("#connectBtn");if(btn)btn.disabled=true;
+ T("#connStatus","در حال راه‌اندازی VPN و بررسی مسیر اینترنت...");
+ try{
+  const r=await b.connect(p.host,String(+p.port),p.type);
+  T("#connStatus",r.message||"پاسخ سرویس دریافت شد");
+  if(r.connected&&r.internetOk)toast("VPN وصل شد؛ اینترنت تأیید شد ✓");
+  else if(r.connected)toast("تونل فعال است، اما اینترنت تأیید نشد");
+  else toast("اتصال ناموفق بود");
+ }catch(e){T("#connStatus","❌ اتصال ناموفق: "+(e?.message||e));}
+ finally{if(btn)btn.disabled=false}
+}
+async function testTunnelSpeed(){
+ const b=nativeProxyBridge();
+ if(!b||typeof b.speedTest!=="function"){T("#speedStatus","تست سرعت بومی فقط در APK در دسترس است");return}
+ const btn=$("#speedBtn");if(btn)btn.disabled=true;T("#speedStatus","در حال اندازه‌گیری سرعت از داخل تونل...");
+ try{
+  const r=await b.speedTest();
+  if(!r.ok)throw new Error(r.message||"تست سرعت انجام نشد");
+  T("#speedStatus",`دانلود: ${Number(r.downloadMbps).toFixed(2)} Mbps · آپلود: ${Number(r.uploadMbps).toFixed(2)} Mbps`);
+ }catch(e){T("#speedStatus","❌ "+(e?.message||e))}
+ finally{if(btn)btn.disabled=false}
+}
 async function disconnectProxy(){const b=nativeProxyBridge();if(!b||typeof b.disconnect!=="function"){T("#connStatus","❌ ارتباط بومی VPN در دسترس نیست.");return toast("سرویس VPN در دسترس نیست")}
 const btn=$("#disconnectBtn");if(btn)btn.disabled=true;try{const r=await b.disconnect();T("#connStatus",r?.message||"اتصال قطع شد");toast(r?.ok?"اتصال قطع شد ✓":"قطع اتصال ناموفق بود")}catch(e){T("#connStatus","❌ قطع اتصال ناموفق: "+(e?.message||e))}finally{if(btn)btn.disabled=false}}
 async function testProxy(){const p=rd();if(!p.host||!p.port)return H("#pr",'<span class="r">آدرس و پورت را وارد کن</span>');$("#tb").disabled=true;H("#pr",'<span class="sk"></span>');const rs=[];for(let i=0;i<3;i++){rs.push(await probe(p.host,p.port,6000,p.type||"HTTP"));if(S.tab!="dash")break;await sleep(150)}
@@ -173,7 +199,26 @@ function delP(i){const x=S.saved[i];S.saved.splice(i,1);st.set("saved",S.saved);
 const isPub4=h=>{const m=String(h).match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);if(!m)return false;const o=m.slice(1).map(Number);if(o.some(v=>v>255)||m.slice(1).some(v=>v.length>1&&v[0]=="0"))return false;const n=(((o[0]*256+o[1])*256+o[2])*256+o[3])>>>0;
 const R=[[0,8],[10,8],[100*16777216+64*65536,10],[127,8],[169*16777216+254*65536,16],[172*16777216+16*65536,12],[192*16777216,24],[192*16777216+2*256,24],[192*16777216+88*65536+99*256,24],[192*16777216+168*65536,16],[198*16777216+18*65536,15],[198*16777216+51*65536+100*256,24],[203*16777216+113*256,24]];
 if(o[0]>=224)return false;for(const[b,l]of R){const base=l==8&&b<256?b*16777216:b,sz=2**(32-l);if(n>=base&&n<base+sz)return false}return true};
-function parseList(t,out,type="HTTP"){out=out||new Set;const kind=String(type||"HTTP").toUpperCase();for(const x of String(t).matchAll(/(?:^|[^\d.])((?:\d{1,3}\.){3}\d{1,3}):(\d{2,5})(?!\d)/gm)){const p=+x[2];if(isPub4(x[1])&&p>0&&p<65536)out.add(kind+"|"+x[1]+":"+p)}return out}
+function parseList(t,out,type="HTTP"){out=out||new Set;const kind=String(type||"HTTP").toUpperCase();for(const x of String(t).matchAll(/(?:^|[^\\d.])((?:\\d{1,3}\\.){3}\\d{1,3}):(\\d{2,5})(?!\\d)/gm)){const p=+x[2];if(isPub4(x[1])&&p>0&&p<65536)out.add(kind+"|"+x[1]+":"+p)}return out}
+const EU_CODES=new Set(EU_SOURCE_COUNTRIES.map(x=>x[0]));
+function parseProxySource(raw,out,type="HTTP",sourceCountry=""){
+ out=out||new Set;
+ if(String(type).toUpperCase()==="JSON"){
+  let rows;try{rows=JSON.parse(String(raw||""))}catch(e){return out}
+  if(!Array.isArray(rows))return out;
+  for(const row of rows){
+   if(!row||typeof row!=="object")continue;
+   const cc=String(row.country_code||sourceCountry||"").toUpperCase();
+   const proto=String(row.protocol||"").toLowerCase();
+   const kind=proto==="socks5"?"SOCKS5":proto==="http"?"HTTP":"";
+   const ip=String(row.ip||"").trim(),port=Number(row.port);
+   if(EU_CODES.has(cc)&&kind&&isPub4(ip)&&Number.isInteger(port)&&port>0&&port<=65535)
+    out.add(kind+"|"+ip+":"+port+"|"+cc);
+  }
+  return out;
+ }
+ return parseList(raw,out,type);
+}
 // ---------- security engine
 const STDP=new Set([80,8080,3128,8000,8888,8118,443,8443,8081,8082,8088,3129,808,8008,8090,9090,3127,8001,8123]);
 const BADP=new Set([21,22,23,25,53,110,111,135,137,139,143,389,445,465,587,993,995,1433,1521,2375,3306,3389,5432,5900,6379,9200,11211,27017]);
@@ -200,23 +245,11 @@ function secHtml(r){return`<div class="kv"><span>ارزیابی ریسک</span><
 async function secProxy(){const p=rd();if(!p.host||!p.port)return H("#pr",'<span class="r">آدرس و پورت را وارد کن</span>');if(!isPub4(p.host)&&/^[\d.]+$/.test(p.host))return H("#pr",secHtml(scoreSec({h:p.host,p:p.port,ms:9e9})));if(!/^\d+\.\d+\.\d+\.\d+$/.test(p.host))return H("#pr",'<span class="a">بررسی امنیت فقط برای IPv4 است (دامنه/IPv6 پشتیبانی نمی‌شود)</span>');
 H("#pr",'<span class="sk"></span>');const t=await probe(p.host,p.port,6000,p.type||"HTTP"),r=await secOne(p.host,p.port,t.r=="ok"?t.ms:9e9);H("#pr",(t.r=="ok"?"":'<div class="a">⚠️ پروکسی در تست اتصال پاسخ نداد؛ امتیاز فقط بر اساس IP/پورت است.</div>')+secHtml(r))}
 // ---------- finder
-const SOURCE_URLS=[
- ["ProxyScrape HTTP","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","HTTP"],
- ["Litport HTTP","https://raw.githubusercontent.com/litportnet/free-proxy-list/live/proxies/http.txt","HTTP"],
- ["VMHeaven HTTP","https://raw.githubusercontent.com/vmheaven/VMHeaven-Free-Proxy-Updated/refs/heads/main/http.txt","HTTP"],
- ["KangProxy HTTP","https://cdn.jsdelivr.net/gh/officialputuid/KangProxy@main/http/http.txt","HTTP"],
- ["Monosans HTTP","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","HTTP"],
- ["Tsprnay HTTP","https://raw.githubusercontent.com/Tsprnay/Proxy-lists/master/proxies/http.txt","HTTP"],
- ["ObcbO HTTP","https://raw.githubusercontent.com/ObcbO/getproxy/master/file/http.txt","HTTP"],
- ["ProxyScraper HTTP mirror","https://raw.githubusercontent.com/ProxyScrape/ProxyScraper/main/http.txt","HTTP"],
- ["dpangestuw HTTP","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","HTTP"],
- ["gfpcom HTTP","https://raw.githubusercontent.com/gfpcom/free-proxy-list/main/list/http.txt","HTTP"],
- ["TheSpeedX HTTP","https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt","HTTP"],
- ["jetkai HTTP","https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-http.txt","HTTP"],
- ["ProxyScrape HTTP (HTTPS destinations)","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","HTTP"],
- ["ProxyScrape SOCKS5","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/socks5/data.txt","SOCKS5"]
+const EU_SOURCE_COUNTRIES=[
+ ["AL","al"],["AT","at"],["BE","be"],["BA","ba"],["BG","bg"],["HR","hr"],["CY","cy"],["CZ","cz"],["DK","dk"],["EE","ee"],["FI","fi"],["FR","fr"],["DE","de"],["GR","gr"],["HU","hu"],["IS","is"],["IE","ie"],["IT","it"],["LV","lv"],["LI","li"],["LT","lt"],["LU","lu"],["MT","mt"],["MD","md"],["MC","mc"],["ME","me"],["NL","nl"],["MK","mk"],["NO","no"],["PL","pl"],["PT","pt"],["RO","ro"],["SM","sm"],["RS","rs"],["SK","sk"],["SI","si"],["ES","es"],["SE","se"],["CH","ch"],["TR","tr"],["UA","ua"],["GB","gb"]
 ];
-const SRC=SOURCE_URLS.map(([name,url,type])=>[name,[url],type]);
+const SOURCE_URLS=EU_SOURCE_COUNTRIES.map(([cc,path])=>[`ProxyScrape ${cc}`,[`https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/${path}/data.json`],"JSON",cc]);
+const SRC=SOURCE_URLS;
 const px=u=>["https://api.allorigins.win/raw?url="+encodeURIComponent(u)];
 const host=u=>{try{return new URL(u).hostname}catch(e){return u}};
 const DLE={};
@@ -227,30 +260,29 @@ if(!navigator.onLine||!net)m="❌ اینترنت وصل نیست (حتی گوگ�
 else if((DLE.http||0)>t/2)m="❌ سایت‌های لیست خطا دادند. چند دقیقه بعد دوباره بزن یا لیست را دستی بچسبان.";
 else m="❌ اینترنت هست ولی سایت‌های لیست (گیت‌هاب و ...) از این شبکه بسته‌اند. فیلترشکن را روشن کن و دوباره بزن؛ یا لیست را دستی بچسبان / فایل لیست انتخاب کن.";
 L("DL","fail "+JSON.stringify(DLE)+" net="+net);return m}
-async function getTxt(us){
-  // Mirrorهای اصلی را موازی امتحان می‌کنیم؛ اولین پاسخ متنیِ دارای IP:PORT معتبر برنده است.
-  const candidates=[...new Set(us)].slice(0,2);
-  return await new Promise(resolve=>{
-    let pending=candidates.length, settled=false;
-    if(!pending)return resolve("");
-    for(const u of candidates){
-      nget(u,9000).then(r=>{
-        if(!r.ok)throw new Error("HTTP "+r.status);
-        const t=String(r.text||"").trim();
-        if(t.length<8 || /<html|<!doctype|rate limit exceeded|repository not found|404: not found/i.test(t.slice(0,500)))throw new Error("پاسخ، لیست متنی معتبر نیست");
-        const count=parseList(t).size;
-        if(!count)throw new Error("هیچ IP:PORT عمومی معتبری در پاسخ نبود");
-        if(!settled){settled=true;L("DL","✓ "+host(u)+" "+t.length+"B · "+count+" IP");resolve(t)}
-      }).catch(e=>{dlE(e);L("DL","✗ "+host(u)+" "+(e.name=="AbortError"?"timeout":e.message||e))}).finally(()=>{
-        pending--;if(!pending&&!settled)resolve("");
-      });
-    }
-  });
+async function getTxt(us,sourceType="HTTP",sourceCountry=""){
+ const candidates=[...new Set(us)].slice(0,2);
+ return await new Promise(resolve=>{
+  let pending=candidates.length,settled=false;
+  if(!pending)return resolve("");
+  for(const u of candidates){
+   nget(u,10000).then(r=>{
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const t=String(r.text||"").trim();
+    if(t.length<8||/<html|<!doctype|rate limit exceeded|repository not found|404: not found/i.test(t.slice(0,500)))throw new Error("پاسخ منبع معتبر نیست");
+    const count=parseProxySource(t,new Set(),sourceType,sourceCountry).size;
+    if(!count)throw new Error("پاسخ منبع پروکسی اروپایی معتبری نداشت");
+    if(!settled){settled=true;L("DL","✓ "+host(u)+" · "+count+" کاندیدای "+sourceCountry);resolve(t)}
+   }).catch(e=>{dlE(e);L("DL","✗ "+host(u)+" "+(e.name=="AbortError"?"timeout":e.message||e))}).finally(()=>{
+    pending--;if(!pending&&!settled)resolve("");
+   });
+  }
+ });
 }
 V.find=()=>{const b=S.busy.find,fn=S.fn||5000;H("#view",`${HTTPS?NOHTTPS:""}<div class="card"><h3><b>🔎</b>گردآورنده و بررسی HTTP / HTTPS / SOCKS5</h3>
-<div class="mu">منابع عمومی را موازی دانلود می‌کند و کاندیداهای یکتا را با چندین تست هم‌زمان بررسی می‌کند. پاسخ‌گو یعنی handshake پروتکل و پذیرش درخواست CONNECT؛ این به‌تنهایی دسترسی واقعی اینترنت از تونل را تضمین نمی‌کند. مقصد با TLS استاندارد سیستم (TLS 1.2/1.3 در صورت پشتیبانی اندروید) بررسی می‌شود؛ «TLS 3.14» استانداردی وجود ندارد. اسکنر نوع هر منبع را حفظ می‌کند و HTTP، HTTPS-proxy و SOCKS5 را جداگانه آزمایش می‌کند.</div>
+<div class="mu">فهرست‌های کشورمحور اروپا را از ProxyScrape می‌خواند و فقط IPv4 عمومی با نوع HTTP یا SOCKS5 را نگه می‌دارد. HTTP با درخواست HTTPS واقعی و اعتبارسنجی گواهی مقصد آزمایش می‌شود؛ SOCKS5 با مذاکره و CONNECT راه دور. این تست‌ها مالک پراکسی را قابل اعتماد نمی‌کنند و سرعت کامل تونل را به‌تنهایی اثبات نمی‌کنند.</div>
 <div class="row"><select id="fn">${[5000,10000,20000].map(v=>`<option value="${v}" ${v==fn?"selected":""}>${v} آی‌پی</option>`).join("")}</select><input id="fm" class="fx" value="${S.fmx}" inputmode="numeric"></div><div class="mu" style="margin-top:-2px">عدد سمت چپ: حداکثر پینگ مجاز (ms)؛ بالاتر از آن در زنده‌ها نمی‌آید</div>
-<div class="mu" style="margin-top:6px">🛡 حداقل ایمنی:</div><select id="sm" onchange="S.minsec=+this.value;st.set('minsec',S.minsec);showFound()">${[[2,"🟢 فقط ایمن"],[1,"🟡 ریسک نامشخص و کمتر"],[0,"🔴 همه (بدون فیلتر)"]].map(x=>`<option value="${x[0]}" ${x[0]==S.minsec?"selected":""}>${x[1]}</option>`).join("")}</select>
+<div class="mu" style="margin-top:6px">🛡 حداقل ایمنی:</div><select id="sm" onchange="S.minsec=+this.value;st.set('minsec',S.minsec);showFound()">${[[2,"🟢 فقط ریسک کمتر (شهرت IP)"],[1,"🟡 ریسک کمتر یا نامشخص"],[0,"🔴 همه (با ریسک)"]].map(x=>`<option value="${x[0]}" ${x[0]==S.minsec?"selected":""}>${x[1]}</option>`).join("")}</select>
 <input id="fu" placeholder="آدرس لیست دلخواه (اختیاری) https://..."><textarea id="ft" placeholder="یا لیست IP:PORT را اینجا بچسبان (اختیاری)" style="min-height:60px"></textarea><div class="mu">یا فایل لیست (txt):</div><input id="ff" type="file" accept=".txt,text/plain" style="font-size:12px"><div class="row"><button class="btn" id="fs" onclick="runFind()" ${b?"disabled":""}>▶️ دانلود و اسکن</button><button class="btn alt" onclick="S.stop=true">⏹ توقف</button></div>
 <div class="bar"><i id="fb" style="width:${S.fp}%"></i></div><div id="fmsg" class="mu">${esc(S.fm)}</div><div class="bar"><i id="sb2" style="width:${S.sp||0}%"></i></div><div id="smsg" class="mu">${esc(S.sm||"")}</div></div>
 <div class="card"><h3><b>🧾</b>بررسی منابع (${SRC.length})</h3><div class="mu">هر منبع را دانلود می‌کند و می‌شمارد چند IP:PORT معتبر و عمومی دارد. منابع خالی/خراب ۱۲ ساعت از اسکن کنار گذاشته می‌شوند.</div><div class="row"><button class="btn alt" id="cb" onclick="checkSrc()" ${S.busy.chk?"disabled":""}>🧪 بررسی همهٔ منابع</button><button class="btn alt" onclick="S.stopC=true">⏹ توقف</button></div><button class="btn alt full" onclick="st.set('dead',null);toast('لیست منابع خراب پاک شد')">♻️ بازنشانی منابع کنارگذاشته</button><div class="bar"><i id="cbar" style="width:${S.cp||0}%"></i></div><div id="cmsg" class="mu">${S.cm||""}</div><div id="crs"></div></div>
@@ -259,10 +291,10 @@ let fq=0;
 const visF=()=>{const m=S.minsec;return[...S.found].filter(f=>m==0||(f.sec&&f.sec.lv>=m)).sort((x,y)=>(y.sec?y.sec.lv:-1)-(x.sec?x.sec.lv:-1)||(y.sec?y.sec.s:0)-(x.sec?x.sec.s:0)||x.ms-y.ms)};
 function showFound(){if(fq)return;fq=requestAnimationFrame(()=>{fq=0;const all=S.found,a=visF(),pend=all.filter(f=>!f.sec).length,chk=all.length-pend;
 const b=a.find(f=>f.sec&&f.sec.lv>=Math.max(1,S.minsec)||f.sec&&S.minsec==0&&f.sec.lv>0);
-const best=b?`<div class="best"><b>🏆 بهترین پروکسی (ایمن‌ترین، سپس سریع‌ترین)</b><div class="item" style="flex-wrap:wrap;border:0"><span class="badge">${esc(b.type||"HTTP")}</span><span class="m">${b.h}:${b.p}</span>${secBadge(b.sec)}${msb(b.ms)}<button class="btn sm alt" data-c="${String(b.type||"HTTP").toLowerCase()}://${b.h}:${b.p}" onclick="cp(this)">📋</button><button class="btn sm" onclick="pickF('${b.h}','${b.p}','${b.type||"HTTP"}')">استفاده</button><div class="why">${secWhy(b.sec)}</div></div></div>`:"";
+const best=b?`<div class="best"><b>🏆 بهترین پروکسی (ایمن‌ترین، سپس سریع‌ترین)</b><div class="item" style="flex-wrap:wrap;border:0"><span class="badge">${esc(b.type||"HTTP")}</span><span class="badge">${flagOf(b.cc)} ${esc(b.cc||"EU")}</span><span class="m">${b.h}:${b.p}</span>${secBadge(b.sec)}${msb(b.ms)}<button class="btn sm alt" data-c="${String(b.type||"HTTP").toLowerCase()}://${b.h}:${b.p}" onclick="cp(this)">📋</button><button class="btn sm" onclick="pickF('${b.h}','${b.p}','${b.type||"HTTP"}')">استفاده</button><div class="why">${secWhy(b.sec)}</div></div></div>`:"";
 const cnt=`<div class="mu">${all.length} پروکسی با handshake موفق · ${chk} ارزیابی ریسک IP · ${a.length} مطابق فیلتر${pend?` · ${pend} بررسی‌نشده (حداکثر ${S.secN} مورد سریع‌تر بررسی می‌شوند)`:""}</div>`;
 const empty=!all.length?'<div class="empty">هنوز چیزی پیدا نشده</div>':`<div class="empty">${chk?"هیچ پروکسی با این سطح ایمنی پیدا نشد. «نیمه‌امن» را انتخاب کن یا دوباره اسکن بزن.":"بررسی امنیت هنوز انجام نشده؛ دکمهٔ 🛡 را بزن."}</div>`;
-H("#fres",(all.length?cnt:"")+best+(a.length?a.slice(0,100).map(f=>{const k=(f.type||"HTTP")+"|"+f.h+":"+f.p,addr=f.h+":"+f.p;return`<div class="item" style="flex-wrap:wrap"><span class="badge">${esc(f.type||"HTTP")}</span><span class="m">${addr}</span>${f.sec?secBadge(f.sec):""}${msb(f.ms)}<button class="btn sm alt" onclick="stabP('${f.h}','${f.p}',10,'${f.type||"HTTP"}')">📊</button><button class="btn sm" onclick="pickF('${f.h}','${f.p}','${f.type||"HTTP"}')">استفاده</button>${f.sec?`<div class="why">${secWhy(f.sec)}</div>`:""}${S.pst[k]?`<div class="mu" style="width:100%;direction:ltr;text-align:left">${S.pst[k]}</div>`:""}</div>`}).join(""):empty))})}
+H("#fres",(all.length?cnt:"")+best+(a.length?a.slice(0,100).map(f=>{const k=(f.type||"HTTP")+"|"+f.h+":"+f.p,addr=f.h+":"+f.p;return`<div class="item" style="flex-wrap:wrap"><span class="badge">${esc(f.type||"HTTP")}</span><span class="badge">${flagOf(f.cc)} ${esc(f.cc||"EU")}</span><span class="m">${addr}</span>${f.sec?secBadge(f.sec):""}${msb(f.ms)}<button class="btn sm alt" onclick="stabP('${f.h}','${f.p}',10,'${f.type||"HTTP"}')">📊</button><button class="btn sm" onclick="pickF('${f.h}','${f.p}','${f.type||"HTTP"}')">استفاده</button>${f.sec?`<div class="why">${secWhy(f.sec)}</div>`:""}${S.pst[k]?`<div class="mu" style="width:100%;direction:ltr;text-align:left">${S.pst[k]}</div>`:""}</div>`}).join(""):empty))})}
 function copyFound(){const a=visF();if(a.length)copy(a.map(f=>String(f.type||"HTTP").toLowerCase()+"://"+f.h+":"+f.p).join("\n"));else toast("نتیجه‌ای مطابق فیلتر نیست")}
 function pickF(h,p,type="HTTP"){S.proxy={host:h,port:p,type};st.set("proxy",S.proxy);go("dash")}
 function fprog(p,m){S.fp=p;S.fm=m;if(S.tab=="find"){const b=$("#fb");if(b)b.style.width=p+"%";T("#fmsg",m)}}
@@ -299,31 +331,38 @@ async function runFind(){
   const ff=$("#ff"),file=ff&&ff.files&&ff.files[0];
   if(file){const tx=await file.text();parseList(tx,all,"HTTP");L("INFO","file "+file.name+" (HTTP)") }
   const cu=(($("#fu")||{}).value||"").trim(),base=SRC;
-  const srcs=cu?[["custom",[cu,...px(cu)],"HTTP"],...base]:base;
+  const srcs=cu?[["custom",[cu,...px(cu)],"HTTP",""],...base]:base;
   S.minsec=0;st.set("minsec",0);
-  await pool(srcs.slice(),8,async([nm,us,srcType])=>{
+  await pool(srcs.slice(),6,async([nm,us,srcType,srcCountry])=>{
    if(S.stop)return;
-   const t=await getTxt(us),before=all.size;
-   parseList(t,all,srcType);
+   const t=await getTxt(us,srcType,srcCountry),before=all.size;
+   parseProxySource(t,all,srcType,srcCountry);
    if(all.size>before)ok++;else L("WARN","منبع خالی/ناموفق: "+nm);
    k++;fprog(Math.round(k/srcs.length*18),`دانلود ${k}/${srcs.length} · منبع فعال: ${ok} · آی‌پی یکتا: ${all.size}`);
   },()=>S.stop||all.size>=60000);
   if(S.stop){fprog(0,"دانلود متوقف شد");return}
-  if(all.size)st.set("lc",shuffleList([...all]).slice(0,20000));
+  if(all.size)st.set("lc.eu",shuffleList([...all]).slice(0,20000));
   else{
-   const cache=st.get("lc",[]);
+   const cache=st.get("lc.eu",[]);
    if(cache.length){cache.forEach(x=>all.add(x));L("INFO","cache "+cache.length);fprog(18,"⚠️ دانلود نشد؛ از آخرین فهرست ذخیره‌شده استفاده شد ("+cache.length+")")}
   }
   const items=shuffleList([...all]).slice(0,n);
   if(!items.length){fprog(0,await failWhy());return}
   L("INFO","Finder candidates: "+items.length+" IP:PORT from "+ok+" sources");
   let done=0,failedFast=0;
-  await pool(items,100,async item=>{
+  await pool(items,16,async item=>{
    if(S.stop)return;
-   const pair=item.split("|"),type=pair.length>1?pair[0]:"HTTP",parts=(pair.length>1?pair[1]:pair[0]).split(":");if(parts.length!==2)return;
+   const pair=item.split("|"),type=pair.length>1?pair[0]:"HTTP",parts=(pair.length>1?pair[1]:pair[0]).split(":"),cc=String(pair[2]||"").toUpperCase();if(parts.length!==2)return;
    const [h,p]=parts,r=await probe(h,p,mx,type);
    done++;
-   if(r.r==="ok"&&r.ms<=mx){S.found.push({h,p,type,ms:r.ms,verified:true});if(S.found.length%4===1)showFound()}
+   if(r.r==="ok"&&r.ms<=mx){
+    let verifiedCountry=cc;
+    if(!verifiedCountry){const geo=await repOf(h);verifiedCountry=String(geo?.cc||"").toUpperCase()}
+    if(EU_CODES.has(verifiedCountry)){
+     S.found.push({h,p,type,cc:verifiedCountry,ms:r.ms,verified:true});
+     if(S.found.length%4===1)showFound();
+    }
+   }
    else if(r.r==="err"&&r.ms<40)failedFast++;
    if(done%5===0||done===items.length){
     fprog(18+Math.round(done/items.length*82),`تست ${done} از ${items.length} · تونل‌پذیر: ${S.found.length}`);
@@ -402,7 +441,7 @@ V.set=()=>{H("#view",`<div class="card"><h3><b>🎨</b>تم رنگی</h3><div cl
 <div class="card"><h3><b>🩺</b>دیباگ</h3><div class="kv"><span>پروتکل صفحه</span><span>${location.protocol}</span></div><div class="kv"><span>آنلاین</span><span>${navigator.onLine}</span></div><div class="kv"><span>نوع شبکه</span><span>${esc((navigator.connection&&navigator.connection.effectiveType)||"-")}</span></div><div class="kv"><span>داخل APK</span><span>${NATIVE}</span></div><div class="kv"><span>دانلود بومی</span><span>${!!NH()}</span></div><div class="kv"><span>صفحه امن</span><span>${window.isSecureContext}</span></div><div class="kv"><span>مرورگر</span><span>${esc(navigator.userAgent.slice(0,80))}</span></div><button class="btn full" onclick="netDiag()">🧪 تست دسترسی به منابع لیست</button><button class="btn full alt" onclick="selfTest()">✅ تست خودکار برنامه</button><button class="btn full alt" onclick="copyReport()">📋 کپی گزارش کامل (برای فرستادن به من)</button><div id="nd"></div></div>
 <div class="card"><h3><b>📜</b>لاگ</h3><div class="row"><button class="btn alt sm" onclick="copy(S.log.join('\\n'))">📋 کپی</button><button class="btn alt sm" onclick="S.log=[];V.set()">پاک کردن</button></div><pre>${esc(S.log.slice(-200).join("\n"))||"خالی"}</pre></div>
 <div class="card"><h3><b>🗑</b>داده‌ها</h3><button class="btn dng full" id="clr" onclick="clearAll()">پاک کردن پروکسی‌ها و تنظیمات</button></div>
-<div class="note"><b>محدودیت نسخهٔ فعلی:</b> موتور تونل هنوز به سرویس VPN متصل نشده است؛ برای این قابلیت‌ها باید کد Android VPNService در پروژهٔ APK نوشته و مجوزهای لازم اضافه شود. اسکنر فعلی فقط کاندیداهای پورت را می‌یابد و از داخل WebView نمی‌تواند پروکسی بودن و عبور ترافیک را قطعی تأیید کند. برای آن‌ها از APK اصلی یا نسخه ویندوز استفاده کن.</div>`)};
+<div class="note"><b>نکات اتصال و امنیت:</b> نسخه APK از موتور داخلی sing-box و VPN اندروید استفاده می‌کند. وضعیت اتصال با IP خروجی بررسی می‌شود و تست سرعت از داخل تونل اجرا می‌شود. در تست HTTP درخواست HTTPS و گواهی مقصد بررسی می‌شود؛ برای SOCKS5 و HTTPS-proxy مرحلهٔ مذاکره/CONNECT بررسی می‌شود. پراکسی‌های عمومی ناشناس‌اند؛ امتیاز شهرت IP امنیت، عدم ثبت لاگ یا قابل اعتماد بودن اپراتور را تضمین نمی‌کند. برای بانک، رمزها و اطلاعات حساس از آن‌ها استفاده نکن.</div>`)};
 function selfTest(){const r=[],t=(n,f)=>{let o;try{o=!!f()}catch(e){o=false}r.push(`<div class="kv"><span>${n}</span><span class="${o?"g":"r"}">${o?"✓":"✗"}</span></div>`);L("TEST",n+" "+(o?"OK":"FAIL"))};
 t("IPv4 با پورت",()=>{const x=parseHost("1.2.3.4:1080");return x.h=="1.2.3.4"&&x.p=="1080"&&x.v4});
 t("IPv6 با پورت",()=>{const x=parseHost("[2001:db8::1]:8080");return x.h=="2001:db8::1"&&x.p=="8080"&&x.v6});
@@ -412,13 +451,13 @@ t("ذخیره‌سازی",()=>{localStorage.setItem("_t","1");const o=localStora
 t("کلیپ‌بورد",()=>!!navigator.clipboard);
 t("IP خصوصی رد می‌شود",()=>!isPub4("192.168.1.1")&&!isPub4("10.0.0.1")&&!isPub4("127.0.0.1")&&!isPub4("172.20.1.1")&&!isPub4("100.64.0.1")&&!isPub4("224.0.0.1")&&isPub4("8.8.8.8")&&isPub4("172.32.0.1"));
 t("پارسر لیست",()=>{const x=parseList("1.1.1.1:80\n999.1.1.1:80\n8.8.8.8:99999\nx9.9.9.9:8080 10.1.1.1:80");return x.size==2&&x.has("1.1.1.1:80")&&x.has("9.9.9.9:8080")});
-t("امتیاز: تمیز+استاندارد=ایمن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:false,rep:{abuser:false,tor:false,crawler:false,bogon:false,sc:0}}).lv==2);
+t("امتیاز: شهرت بهتر=ریسک کمتر",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:false,rep:{abuser:false,tor:false,crawler:false,bogon:false,sc:0}}).lv==2);
 t("امتیاز: abuser=ناامن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:true,rep:{abuser:true,sc:0}}).lv==0);
 t("امتیاز: بدون اعتبار=حداکثر نیمه‌امن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:true,rep:null}).lv==1);
 t("امتیاز: پورت حساس=ناامن",()=>scoreSec({h:"8.8.8.8",p:22,ms:100,tls:true,rep:{sc:0}}).lv==0);
 if(NATIVE)t("دانلود بومی APK",()=>!!NH());
 H("#nd",r.join(""))}
-function copyReport(){const c=navigator.connection||{};copy(["IP JOKER report "+new Date().toISOString(),"page: "+location.protocol,"online: "+navigator.onLine,"net: "+(c.effectiveType||"-"),"secure: "+window.isSecureContext,"apk: "+NATIVE+" nativeHttp: "+!!NH(),"UA: "+navigator.userAgent,"proxy: "+JSON.stringify(S.proxy),"found: "+S.found.length+" / analyzer: "+S.an.length,"--- log ---",...S.log].join("\n"))}
+function copyReport(){const c=navigator.connection||{};copy(["GOTHAM report "+new Date().toISOString(),"page: "+location.protocol,"online: "+navigator.onLine,"net: "+(c.effectiveType||"-"),"secure: "+window.isSecureContext,"apk: "+NATIVE+" nativeHttp: "+!!NH(),"UA: "+navigator.userAgent,"proxy: "+JSON.stringify(S.proxy),"found: "+S.found.length+" / analyzer: "+S.an.length,"--- log ---",...S.log].join("\n"))}
 function clearAll(){if(Date.now()-S.arm>3000){S.arm=Date.now();T("#clr","مطمئنی؟ دوباره بزن");return}try{localStorage.clear()}catch(e){}S.saved=[];S.proxy={host:"",port:"",type:"HTTP"};S.theme="purple";applyTheme("purple");toast("پاک شد");V.set()}
 syncNativeSaved();const t0=location.hash.slice(1);render(V[t0]?t0:"dash");
 </script></body></html>
