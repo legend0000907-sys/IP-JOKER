@@ -17,7 +17,7 @@ String buildProxyLink({
 
   // Reject URL fragments, credentials, paths and other input that could
   // silently change the endpoint parsed by sing-box.
-  if (RegExp(r'[\s/@?#\\%]').hasMatch(normalizedHost)) {
+  if (RegExp(r'[\s/@?#%\\]').hasMatch(normalizedHost)) {
     throw const FormatException('Proxy host must be a hostname or IP address');
   }
 
