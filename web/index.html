@@ -98,13 +98,13 @@ function render(t){S.tab=t;H("#nav",TABS.map(x=>`<button class="${x[0]==t?"on":"
 function go(t){if(location.hash.slice(1)!=t){try{location.hash=t;return}catch(e){}}render(t)}
 addEventListener("hashchange",()=>{const t=location.hash.slice(1);render(V[t]?t:"dash")});
 const HTTPS=location.protocol=="https:";
-const NATIVE=!!(window.IPJokerVPN&&typeof window.IPJokerVPN.connect==="function");
+const NATIVE=!!(window.IPJokerNative&&typeof window.IPJokerNative.postMessage==="function"&&window.IPJokerVPN&&typeof window.IPJokerVPN.connect==="function");
 const NH=()=>NATIVE?window.IPJokerVPN:null;
 const NOHTTPS='<div class="note"><b class="a">⚠️ این صفحه روی https باز شده</b><br>ممکن است مرورگر/وب‌ویو درخواست http را مسدود کند. در APK باید cleartext و mixed-content فعال باشد، وگرنه همه تست‌ها ناموفق می‌شوند.</div>';
 const flagOf=c=>c&&c.length==2?String.fromCodePoint(...[...c.toUpperCase()].map(x=>127397+x.charCodeAt(0))):"🌐";
 async function tf(u,ms=12000,o={}){const c=new AbortController(),id=setTimeout(()=>c.abort(),ms);try{return await fetch(u,{...o,signal:c.signal})}finally{clearTimeout(id)}}
 async function nget(u,ms=9000){
- const bridge=window.IPJokerVPN;
+ const bridge=NATIVE?window.IPJokerVPN:null;
  if(bridge&&typeof bridge.fetchText==="function"){
   const r=await Promise.race([bridge.fetchText(u),new Promise((_,j)=>setTimeout(()=>j(Object.assign(new Error("timeout"),{name:"AbortError"})),ms+1500))]);
   return{ok:!!r.ok,status:r.status||0,text:r.text||""};
@@ -114,7 +114,7 @@ async function nget(u,ms=9000){
 async function geo(ip=""){try{const d=JSON.parse((await nget("https://ipwho.is/"+ip,9000)).text);if(!d.success)throw 0;return d}catch(e){const d=JSON.parse((await nget("https://ipapi.co/"+(ip?ip+"/":"")+"json/",9000)).text);if(d.error||!d.ip)throw new Error("پاسخ معتبر نیامد");return{ip:d.ip,country:d.country_name,flag:{emoji:flagOf(d.country_code)},city:d.city,connection:{isp:d.org}}}}
 const geoHtml=d=>`<div class="kv"><span>IP</span><span>${esc(d.ip)}</span></div><div class="kv"><span>کشور</span><span>${esc((d.flag&&d.flag.emoji||"")+" "+(d.country||"-"))}</span></div><div class="kv"><span>شهر</span><span>${esc(d.city||"-")}</span></div><div class="kv"><span>ISP</span><span>${esc(d.connection&&d.connection.isp||"-")}</span></div>`;
 async function probe(h,p,to,sc="HTTP"){
- const t=performance.now(),bridge=window.IPJokerVPN;
+ const t=performance.now(),bridge=NATIVE?window.IPJokerVPN:null;
  if(!bridge||typeof bridge.probeProxy!=="function")return{r:"unsupported",ms:0,message:"تست واقعی فقط در APK انجام می‌شود"};
  try{
   const r=await Promise.race([bridge.probeProxy(h,+p,String(sc||"HTTP").toUpperCase()),new Promise((_,j)=>setTimeout(()=>j(Object.assign(new Error("timeout"),{name:"AbortError"})),Math.max(8000,to+1500)))]);
@@ -141,7 +141,7 @@ function setHero(){const g=S.geo;T("#hf",g?(g.flag&&g.flag.emoji)||"🌐":"🃏"
 async function myIp(){if(S.busy.geo)return;S.busy.geo=1;S.gerr="";const r=$("#hf");if(r)r.classList.add("spin");setHero();try{S.geo=await geo();L("INFO","IP من: "+S.geo.ip)}catch(e){S.gerr="دریافت IP ناموفق بود؛ اینترنت را چک کن";L("FAIL","geo: "+(e.message||e))}S.busy.geo=0;if(r)r.classList.remove("spin");setHero()}
 function rd(){const h=$("#ph"),p=$("#pp");if(h)S.proxy.host=h.value.trim();if(p){let v=p.value.trim().replace(/\D/g,"").slice(0,5);S.proxy.port=v}S.proxy.type=["HTTP","HTTPS","SOCKS5"].includes(S.proxy.type)?S.proxy.type:"HTTP";st.set("proxy",S.proxy);try{window.IPJokerVPN?.saveCurrentProfile(S.proxy.host,S.proxy.port,S.proxy.type)}catch(e){}return S.proxy}
 // اتصال واقعی فقط از طریق پل بومی APK امکان‌پذیر است؛ HTML معمولی اجازهٔ تغییر پروکسی سیستم را ندارد.
-function nativeProxyBridge(){return window.IPJokerVPN||window.Capacitor?.Plugins?.IPJokerVPN||window.Capacitor?.Plugins?.ProxyVPN||null}
+function nativeProxyBridge(){return NATIVE?window.IPJokerVPN:null}
 function syncNativeSaved(){try{const b=nativeProxyBridge();if(!b||!b.getSavedProfiles)return;const a=JSON.parse(b.getSavedProfiles()||"[]");if(Array.isArray(a)){const m=new Map;[...a,...S.saved].forEach(x=>{if(x&&x.host&&x.port)m.set(x.host+":"+x.port+":"+(x.type||"HTTP"),{host:String(x.host),port:String(x.port),type:x.type||"HTTP"})});S.saved=[...m.values()];st.set("saved",S.saved)}}catch(e){L("WARN","native saved profiles: "+e.message)}}
 async function connectProxy(){
  const p=rd();if(!p.host||!p.port)return toast("اول IP و پورت را وارد کن");
