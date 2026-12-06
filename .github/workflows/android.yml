@@ -1,4 +1,5 @@
-name: Build IP JOKER Android APK
+name: Build GOTHAM Android APK
+
 on:
   push:
     branches: [ main ]
@@ -6,10 +7,13 @@ on:
       - 'mobile/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
+    name: Build ARM64 APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -37,26 +41,26 @@ jobs:
         working-directory: mobile
         run: flutter pub get
 
-      - name: Validate embedded JavaScript syntax
+      - name: Validate embedded JavaScript
         run: |
           python3 - <<'PY'
           import re
           from pathlib import Path
-          html = Path('mobile/assets/index.html').read_text()
-          scripts = re.findall(r'<script\b[^>]*>([\s\S]*?)</script>', html, re.I)
+          html = Path('mobile/assets/index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script>', html, re.I)
           if not scripts:
               raise SystemExit('No inline JavaScript found')
-          Path('/tmp/ipjoker-inline.js').write_text(scripts[-1])
+          for index, script in enumerate(scripts):
+              Path(f'/tmp/gotham-inline-{index}.js').write_text(script, encoding='utf-8')
+          print(f'Found {len(scripts)} inline scripts')
           PY
-          node --check /tmp/ipjoker-inline.js
+          for script in /tmp/gotham-inline-*.js; do node --check "$script"; done
 
       - name: Static analysis
         working-directory: mobile
         run: flutter analyze
-        continue-on-error: false
 
-      - name: Run unit tests (when tests exist)
-        if: hashFiles('mobile/test/**/*_test.dart') != ''
+      - name: Run unit tests
         working-directory: mobile
         run: flutter test
 
@@ -64,16 +68,20 @@ jobs:
         working-directory: mobile
         run: flutter build apk --release --target-platform android-arm64
 
-      - name: Generate checksum
+      - name: Prepare GOTHAM APK and checksum
         working-directory: mobile
-        run: sha256sum build/app/outputs/flutter-apk/app-release.apk > build/app/outputs/flutter-apk/SHA256SUMS.txt
+        run: |
+          mkdir -p build/gotham-release
+          cp build/app/outputs/flutter-apk/app-release.apk build/gotham-release/GOTHAM-arm64-v8a.apk
+          cd build/gotham-release
+          sha256sum GOTHAM-arm64-v8a.apk > SHA256SUMS.txt
 
-      - name: Upload APK artifact
+      - name: Upload GOTHAM APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: IP-JOKER-Android-ARM64
+          name: GOTHAM-Android-ARM64
           path: |
-            mobile/build/app/outputs/flutter-apk/app-release.apk
-            mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
+            mobile/build/gotham-release/GOTHAM-arm64-v8a.apk
+            mobile/build/gotham-release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30

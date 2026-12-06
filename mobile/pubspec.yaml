@@ -1,13 +1,13 @@
 name: ip_joker
-description: IP JOKER Android proxy VPN client
+description: GOTHAM European proxy finder and Android VPN client
 publish_to: "none"
-version: 0.2.0+2
+version: 1.0.0+4
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.7.0 <4.0.0"
 dependencies:
   flutter:
     sdk: flutter
-  sing_box: ^1.0.0
+  sing_box: ^1.1.1
   webview_flutter: ^4.10.0
 dev_dependencies:
   flutter_test:
