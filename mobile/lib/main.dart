@@ -17,7 +17,7 @@ class IpJokerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'IP JOKER',
+        title: 'GOTHAM',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(useMaterial3: true, colorSchemeSeed: const Color(0xFFe53935)),
         home: const IpJokerHome(),
@@ -53,7 +53,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
           _showStartupError();
         },
         onWebResourceError: (error) {
-          debugPrint('IP JOKER WebView: ${error.description}');
+          debugPrint('GOTHAM WebView: ${error.description}');
         },
       ))
       ..loadFlutterAsset('assets/index.html');
@@ -65,15 +65,15 @@ class _IpJokerHomeState extends State<IpJokerHome> {
       await SingBox.instance.initialize(const SingBoxOptions(
         logMaxLines: 300,
         android: SingBoxAndroidOptions(
-          notificationTitle: 'IP JOKER',
+          notificationTitle: 'GOTHAM',
           showTrafficInNotification: true,
-          stopActionTitle: 'قطع اتصال',
+          stopActionTitle: 'قطع اتصال GOTHAM',
         ),
       ));
       nativeReady = true;
     } catch (error) {
       startupError = error;
-      debugPrint('IP JOKER sing-box init failed: $error');
+      debugPrint('GOTHAM sing-box init failed: $error');
     }
     if (mounted) setState(() {});
     _showStartupError();
@@ -94,7 +94,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
         'window.__ipjokerResolve && window.__ipjokerResolve($idLiteral, $resultLiteral);',
       );
     } catch (error) {
-      debugPrint('IP JOKER reply failed: $error');
+      debugPrint('GOTHAM reply failed: $error');
     }
   }
 
@@ -105,68 +105,201 @@ class _IpJokerHomeState extends State<IpJokerHome> {
       const targetHost = 'www.gstatic.com';
       const targetPort = 443;
       final kind = type.toUpperCase();
+
+      if (kind == 'HTTP') {
+        // HttpClient performs CONNECT, validates the destination TLS certificate,
+        // and requires a real HTTP response instead of trusting an open TCP port.
+        final authority = host.contains(':') ? '[$host]:$port' : '$host:$port';
+        final client = HttpClient()
+          ..connectionTimeout = const Duration(seconds: 5)
+          ..idleTimeout = const Duration(seconds: 2)
+          ..userAgent = 'GOTHAM-Proxy-Check/1.0'
+          ..findProxy = (_) => 'PROXY $authority';
+        try {
+          final request = await client
+              .getUrl(Uri.https(targetHost, '/generate_204'))
+              .timeout(const Duration(seconds: 8));
+          final response = await request.close().timeout(const Duration(seconds: 8));
+          await response.drain<void>().timeout(const Duration(seconds: 3));
+          if (response.statusCode != 204 && response.statusCode != 200) {
+            throw HttpException('HTTPS check returned HTTP ${response.statusCode}');
+          }
+          return {
+            'ok': true,
+            'status': response.statusCode,
+            'ms': watch.elapsedMilliseconds,
+            'verified': 'https-get',
+            'message': 'HTTPS request and certificate validation through HTTP proxy succeeded',
+          };
+        } finally {
+          client.close(force: true);
+        }
+      }
+
       if (kind == 'SOCKS5') {
-        socket = await Socket.connect(host, port, timeout: const Duration(seconds: 4));
+        socket = await Socket.connect(host, port, timeout: const Duration(seconds: 5));
         final reader = _SocketReader(socket);
         socket.add([0x05, 0x01, 0x00]);
         await socket.flush();
-        final greeting = await reader.readExact(2).timeout(const Duration(seconds: 3));
-        if (greeting[0] != 0x05 || greeting[1] != 0x00) throw const FormatException('SOCKS5 no-auth negotiation failed');
+        final greeting = await reader.readExact(2).timeout(const Duration(seconds: 4));
+        if (greeting[0] != 0x05 || greeting[1] != 0x00) {
+          throw const FormatException('SOCKS5 no-auth negotiation failed');
+        }
         final domain = utf8.encode(targetHost);
         socket.add([0x05, 0x01, 0x00, 0x03, domain.length, ...domain, 0x01, 0xBB]);
         await socket.flush();
-        final head = await reader.readExact(4).timeout(const Duration(seconds: 4));
-        if (head[0] != 0x05 || head[1] != 0x00) throw FormatException('SOCKS5 CONNECT rejected (code ${head[1]})');
-        final atyp = head[3];
-        final addrLen = atyp == 0x01 ? 4 : atyp == 0x04 ? 16 : atyp == 0x03 ? (await reader.readExact(1)).first : -1;
-        if (addrLen < 0) throw const FormatException('Invalid SOCKS5 address type');
-        await reader.readExact(addrLen + 2).timeout(const Duration(seconds: 3));
-      } else if (kind == 'HTTP' || kind == 'HTTPS') {
-        if (kind == 'HTTPS') {
-          socket = await SecureSocket.connect(host, port, timeout: const Duration(seconds: 5), supportedProtocols: const ['http/1.1']);
-        } else {
-          socket = await Socket.connect(host, port, timeout: const Duration(seconds: 4));
+        final head = await reader.readExact(4).timeout(const Duration(seconds: 5));
+        if (head[0] != 0x05 || head[1] != 0x00) {
+          throw FormatException('SOCKS5 CONNECT rejected (code ${head[1]})');
         }
-        final reader = _SocketReader(socket);
-        socket.add(utf8.encode('CONNECT $targetHost:$targetPort HTTP/1.1\r\nHost: $targetHost:$targetPort\r\nUser-Agent: IP-JOKER-Proxy-Check/3.0\r\nProxy-Connection: close\r\n\r\n'));
-        await socket.flush();
-        final header = utf8.decode(await reader.readHeader().timeout(const Duration(seconds: 5)), allowMalformed: true);
-        final firstLine = header.split('\r\n').first;
-        if (!RegExp(r'^HTTP/1\.[01] 200(?: |$)').hasMatch(firstLine)) throw FormatException('CONNECT rejected: $firstLine');
-      } else {
-        throw FormatException('Unsupported proxy type: $type');
+        final atyp = head[3];
+        final addrLen = atyp == 0x01
+            ? 4
+            : atyp == 0x04
+                ? 16
+                : atyp == 0x03
+                    ? (await reader.readExact(1)).first
+                    : -1;
+        if (addrLen < 0) throw const FormatException('Invalid SOCKS5 address type');
+        await reader.readExact(addrLen + 2).timeout(const Duration(seconds: 4));
+        return {
+          'ok': true,
+          'status': 200,
+          'ms': watch.elapsedMilliseconds,
+          'verified': 'socks5-connect',
+          'message': 'SOCKS5 negotiation and remote CONNECT succeeded; full TLS throughput is not measured',
+        };
       }
-      return {'ok': true, 'status': 200, 'ms': watch.elapsedMilliseconds, 'message': kind + ' proxy tunnel handshake succeeded'};
+
+      if (kind == 'HTTPS') {
+        socket = await SecureSocket.connect(
+          host,
+          port,
+          timeout: const Duration(seconds: 6),
+          supportedProtocols: const ['http/1.1'],
+        );
+        final reader = _SocketReader(socket);
+        socket.add(utf8.encode(
+          'CONNECT $targetHost:$targetPort HTTP/1.1\r\n'
+          'Host: $targetHost:$targetPort\r\n'
+          'User-Agent: GOTHAM-Proxy-Check/1.0\r\n'
+          'Proxy-Connection: keep-alive\r\n\r\n',
+        ));
+        await socket.flush();
+        final header = utf8.decode(
+          await reader.readHeader().timeout(const Duration(seconds: 7)),
+          allowMalformed: true,
+        );
+        final firstLine = header.split('\r\n').first;
+        if (!RegExp(r'^HTTP/1\.[01] 200(?: |$)').hasMatch(firstLine)) {
+          throw FormatException('HTTPS-proxy CONNECT rejected: $firstLine');
+        }
+        return {
+          'ok': true,
+          'status': 200,
+          'ms': watch.elapsedMilliseconds,
+          'verified': 'https-proxy-connect',
+          'message': 'TLS to HTTPS proxy and CONNECT tunnel negotiation succeeded',
+        };
+      }
+
+      throw FormatException('Unsupported proxy type: $type');
     } catch (error) {
       return {'ok': false, 'ms': watch.elapsedMilliseconds, 'message': error.toString()};
     } finally {
       socket?.destroy();
     }
   }
+
+  Future<String?> _verifyTunnelExitIp() async {
+    const endpoints = [
+      'https://api.ipify.org?format=json',
+      'https://www.cloudflare.com/cdn-cgi/trace',
+    ];
+    for (final url in endpoints) {
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 6)
+        ..idleTimeout = const Duration(seconds: 2)
+        ..findProxy = (_) => 'DIRECT'
+        ..userAgent = 'GOTHAM-Tunnel-Check/1.0';
+      try {
+        final request = await client.getUrl(Uri.parse(url)).timeout(const Duration(seconds: 7));
+        final response = await request.close().timeout(const Duration(seconds: 8));
+        if (response.statusCode != HttpStatus.ok) continue;
+        final body = await response
+            .transform(utf8.decoder)
+            .join()
+            .timeout(const Duration(seconds: 5));
+        if (url.contains('ipify')) {
+          final decoded = jsonDecode(body) as Map<String, dynamic>;
+          final ip = decoded['ip']?.toString();
+          if (ip != null && InternetAddress.tryParse(ip) != null) return ip;
+        } else {
+          final match = RegExp(r'^ip=(.+)$', multiLine: true).firstMatch(body);
+          final ip = match?.group(1)?.trim();
+          if (ip != null && InternetAddress.tryParse(ip) != null) return ip;
+        }
+      } catch (error) {
+        debugPrint('GOTHAM tunnel egress check failed for $url: $error');
+      } finally {
+        client.close(force: true);
+      }
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>> _runSpeedTest() async {
+    if (!SingBox.instance.status.isActive) {
+      return {'ok': false, 'message': 'ابتدا VPN را وصل کن'};
+    }
+    final result = await SingBox.instance.testSpeed().timeout(const Duration(minutes: 2));
+    return {
+      'ok': true,
+      'downloadMbps': result.downloadMbps,
+      'uploadMbps': result.uploadMbps,
+      'message': 'تست سرعت از داخل موتور sing-box تمام شد',
+    };
+  }
+
   Future<Map<String, dynamic>> _fetchText(String url) async {
     final uri = Uri.tryParse(url);
-    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
+    if (uri == null ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
       throw const FormatException('آدرس منبع معتبر نیست');
     }
     final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 5)
-      ..idleTimeout = const Duration(seconds: 2)
-      ..userAgent = 'IP-JOKER/1.0';
+      ..connectionTimeout = const Duration(seconds: 6)
+      ..idleTimeout = const Duration(seconds: 3)
+      ..userAgent = 'GOTHAM/1.0';
     try {
-      final request = await client.getUrl(uri).timeout(const Duration(seconds: 6));
+      final request = await client.getUrl(uri).timeout(const Duration(seconds: 8));
       request.followRedirects = true;
-      final response = await request.close().timeout(const Duration(seconds: 7));
+      final response = await request.close().timeout(const Duration(seconds: 10));
       if (response.statusCode < 200 || response.statusCode >= 300) {
+        await response.drain<void>();
         return {'ok': false, 'status': response.statusCode, 'text': ''};
       }
       if (response.contentLength > 2 * 1024 * 1024) {
+        await response.drain<void>();
         return {'ok': false, 'status': response.statusCode, 'text': '', 'message': 'فایل منبع بیش از حد بزرگ است'};
       }
-      final text = await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(const Duration(seconds: 7));
-      return {'ok': true, 'status': response.statusCode, 'text': text};
+      final bytes = BytesBuilder(copy: false);
+      var total = 0;
+      await for (final chunk in response.timeout(const Duration(seconds: 8))) {
+        total += chunk.length;
+        if (total > 2 * 1024 * 1024) {
+          throw const FormatException('فایل منبع بیش از ۲ مگابایت است');
+        }
+        bytes.add(chunk);
+      }
+      return {
+        'ok': true,
+        'status': response.statusCode,
+        'text': utf8.decode(bytes.takeBytes()),
+      };
     } finally {
       client.close(force: true);
     }
@@ -203,15 +336,25 @@ class _IpJokerHomeState extends State<IpJokerHome> {
           final host = (args['host'] ?? '').toString();
           final port = int.tryParse((args['port'] ?? '').toString()) ?? 0;
           final type = (args['type'] ?? 'HTTP').toString();
+          if (!nativeReady) {
+            await _reply(id, {'ok': false, 'connected': false, 'message': 'موتور VPN آماده نیست؛ برنامه را یک‌بار ببند و باز کن'});
+            break;
+          }
           final proxyLink = buildProxyLink(host: host, port: port, type: type);
           await SingBox.instance.requestNotificationPermission();
           await _serializeVpn(() => SingBox.instance.connect(proxyLink));
-          await Future<void>.delayed(const Duration(milliseconds: 700));
           final active = SingBox.instance.status.isActive;
+          final exitIp = active ? await _verifyTunnelExitIp() : null;
           await _reply(id, {
-            'ok': active,
+            'ok': active && exitIp != null,
             'connected': active,
-            'message': active ? 'سرویس VPN فعال شد؛ دسترسی واقعی اینترنت هنوز باید آزمایش شود' : 'موتور VPN فعال نشد؛ وضعیت اتصال ناموفق است',
+            'internetOk': exitIp != null,
+            'exitIp': exitIp,
+            'message': !active
+                ? 'موتور VPN فعال نشد؛ وضعیت اتصال ناموفق است'
+                : exitIp != null
+                    ? 'VPN وصل شد و ترافیک اینترنت تأیید شد · IP خروجی: $exitIp'
+                    : 'تونل VPN فعال است، اما دریافت IP خروجی تأیید نشد؛ ممکن است پراکسی اینترنت ندهد',
           });
           break;
 
@@ -233,6 +376,10 @@ class _IpJokerHomeState extends State<IpJokerHome> {
           });
           break;
 
+        case 'speedTest':
+          await _reply(id, await _runSpeedTest());
+          break;
+
         case 'save':
           await _reply(id, {'ok': true, 'message': 'پروفایل در حافظهٔ برنامه ذخیره شد'});
           break;
@@ -243,7 +390,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
     } on SingBoxException catch (error) {
       await _reply(id, {'ok': false, 'message': error.message});
     } catch (error) {
-      debugPrint('IP JOKER action error: $error');
+      debugPrint('GOTHAM action error: $error');
       await _reply(id, {'ok': false, 'message': error.toString()});
     }
   }
