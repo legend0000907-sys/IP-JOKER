@@ -343,18 +343,36 @@ class _IpJokerHomeState extends State<IpJokerHome> {
           }
           final proxyLink = buildProxyLink(host: host, port: port, type: type);
           await SingBox.instance.requestNotificationPermission();
-          await _serializeVpn(() => SingBox.instance.connect(proxyLink));
+          await _serializeVpn(() async {
+            if (SingBox.instance.status.isActive) {
+              await SingBox.instance.switchServer(proxyLink);
+            } else {
+              await SingBox.instance.connect(proxyLink);
+            }
+          });
           final active = SingBox.instance.status.isActive;
           final exitIp = active ? await _verifyTunnelExitIp() : null;
+          int? proxyPingMs;
+          if (active) {
+            try {
+              final ping = await SingBox.instance
+                  .pingCurrentServer()
+                  .timeout(const Duration(seconds: 15));
+              if (ping.success) proxyPingMs = ping.ping;
+            } catch (error) {
+              debugPrint('GOTHAM tunnel ping failed: $error');
+            }
+          }
           await _reply(id, {
             'ok': active && exitIp != null,
             'connected': active,
             'internetOk': exitIp != null,
             'exitIp': exitIp,
+            'proxyPingMs': proxyPingMs,
             'message': !active
                 ? 'موتور VPN فعال نشد؛ وضعیت اتصال ناموفق است'
                 : exitIp != null
-                    ? 'VPN وصل شد و ترافیک اینترنت تأیید شد · IP خروجی: $exitIp'
+                    ? 'VPN وصل شد · IP خروجی: $exitIp · تأخیر تونل: ${proxyPingMs == null ? 'نامشخص' : '$proxyPingMs ms'}'
                     : 'تونل VPN فعال است، اما دریافت IP خروجی تأیید نشد؛ ممکن است پراکسی اینترنت ندهد',
           });
           break;
