@@ -320,7 +320,7 @@ async function checkSrc(){if(S.busy.chk||S.busy.find)return toast("یک عملی
 const cp=(p,m)=>{S.cp=p;S.cm=m;if(S.tab=="find"){const b=$("#cbar");if(b)b.style.width=p+"%";H("#cmsg",m)}};
 if(!net){cp(0,'<span class="r">❌ اینترنت نیست؛ بدون اینترنت نمی‌شود منابع را سنجید (منابع خراب علامت نمی‌خورند).</span>');S.busy.chk=0;return}
 const all=new Set;let d=0;const bt=$("#cb");if(bt)bt.disabled=true;cp(0,"در حال بررسی...");
-await pool(SRC.map((_,i)=>i),6,async i=>{const t=await getTxt(SRC[i][1]),set=parseList(t,new Set,SRC[i][2]);set.forEach(x=>all.add(x));S.chk[i]={n:set.size,len:t.length};d++;cp(Math.round(d/SRC.length*100),`${d}/${SRC.length} · IP یکتا تا اینجا: ${all.size}`);if(S.tab=="find")showChk()},()=>S.stopC);
+await pool(SRC.map((_,i)=>i),6,async i=>{const [nm,urls,type,country]=SRC[i];let t="";try{t=await getTxt(urls,type,country)}catch(e){L("SRC",nm+" "+(e.message||e))}const set=parseProxySource(t,new Set,type,country);set.forEach(x=>all.add(x));S.chk[i]={n:set.size,len:t.length};d++;cp(Math.round(d/SRC.length*100),`${d}/${SRC.length} · IP یکتا تا اینجا: ${all.size}`);if(S.tab=="find")showChk()},()=>S.stopC);
 const done=S.chk.filter(Boolean),ok=done.filter(x=>x.n>0).length,bad=done.length-ok;
 const deadNames=S.chk.map((x,i)=>x&&x.n==0?srcName(i):null).filter(Boolean);if(!S.stopC&&ok>=3)st.set("dead",{ts:Date.now(),n:deadNames});
 cp(100,`${S.stopC?"متوقف شد · ":""}<b>${ok}</b> از ${done.length} منبع IP معتبر دارند · ${bad} خالی/خراب · مجموع ${all.size} IP:PORT یکتا`+(ok<3?" · ⚠️ تعداد منابع فعال خیلی کم است؛ احتمالاً شبکه/فیلتر مشکل دارد، پس منبعی کنار گذاشته نشد":""));
