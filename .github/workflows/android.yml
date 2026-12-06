@@ -30,6 +30,12 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Set up compatible Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Generate Android Gradle wrapper
         run: |
           flutter create --platforms=android --project-name ip_joker --org com.ipjoker --no-pub _wrapper_tmp
