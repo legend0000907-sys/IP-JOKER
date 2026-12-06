@@ -269,7 +269,7 @@ else if((DLE.http||0)>t/2)m="❌ سایت‌های لیست خطا دادند. �
 else m="❌ اینترنت هست ولی سایت‌های لیست (گیت‌هاب و ...) از این شبکه بسته‌اند. فیلترشکن را روشن کن و دوباره بزن؛ یا لیست را دستی بچسبان / فایل لیست انتخاب کن.";
 L("DL","fail "+JSON.stringify(DLE)+" net="+net);return m}
 async function getTxt(us,sourceType="HTTP",sourceCountry=""){
- const candidates=[...new Set(us)].slice(0,2);
+ const candidates=[...new Set([...us,...us.filter(u=>!String(u).includes("allorigins.win")).flatMap(u=>px(u))])].slice(0,2);
  return await new Promise(resolve=>{
   let pending=candidates.length,settled=false;
   if(!pending)return resolve("");
