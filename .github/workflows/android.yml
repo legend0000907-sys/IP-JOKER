@@ -8,6 +8,10 @@ on:
       - '.github/workflows/android.yml'
   workflow_dispatch:
 
+concurrency:
+  group: gotham-android-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
