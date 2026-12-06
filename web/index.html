@@ -58,7 +58,8 @@ pre{direction:ltr;text-align:left;font:11px/1.6 ui-monospace,Menlo,monospace;whi
     return new Promise(resolve=>{
       pending[id]=resolve;
       window.IPJokerNative.postMessage(JSON.stringify({id,action,args:args||{}}));
-      if(wait!==false)setTimeout(()=>{if(pending[id]){delete pending[id];resolve({ok:false,message:"پاسخی از سرویس دریافت نشد"});}},45000);
+      const timeoutMs=typeof wait==="number"?wait:action==="speedTest"?150000:action==="connect"?120000:45000;
+      if(wait!==false)setTimeout(()=>{if(pending[id]){delete pending[id];resolve({ok:false,message:"پاسخی از سرویس دریافت نشد"});}},timeoutMs);
       else resolve({ok:true});
     });
   }
@@ -274,7 +275,7 @@ async function getTxt(us,sourceType="HTTP",sourceCountry=""){
   let pending=candidates.length,settled=false;
   if(!pending)return resolve("");
   for(const u of candidates){
-   nget(u,10000).then(r=>{
+   nget(u,25000).then(r=>{
     if(!r.ok)throw new Error("HTTP "+r.status);
     const t=String(r.text||"").trim();
     if(t.length<8||/<html|<!doctype|rate limit exceeded|repository not found|404: not found/i.test(t.slice(0,500)))throw new Error("پاسخ منبع معتبر نیست");
