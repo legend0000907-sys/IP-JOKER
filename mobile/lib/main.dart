@@ -218,11 +218,11 @@ class _IpJokerHomeState extends State<IpJokerHome> {
       'https://www.cloudflare.com/cdn-cgi/trace',
     ];
     for (final url in endpoints) {
-      final client = HttpClient()
-        ..connectionTimeout = const Duration(seconds: 6)
-        ..idleTimeout = const Duration(seconds: 2)
-        ..findProxy = (_) => 'DIRECT'
-        ..userAgent = 'GOTHAM-Tunnel-Check/1.0';
+      final client = HttpClient();
+      client.connectionTimeout = const Duration(seconds: 6);
+      client.idleTimeout = const Duration(seconds: 2);
+      client.findProxy = (_) => 'DIRECT';
+      client.userAgent = 'GOTHAM-Tunnel-Check/1.0';
       try {
         final request = await client.getUrl(Uri.parse(url)).timeout(const Duration(seconds: 7));
         final response = await request.close().timeout(const Duration(seconds: 8));
