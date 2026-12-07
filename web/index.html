@@ -112,7 +112,7 @@ async function nget(u,ms=9000){
  }
  const r=await tf(u,ms,{cache:"no-store"});return{ok:r.ok,status:r.status,text:await r.text()}
 }
-async async function geo(ip=""){try{const d=JSON.parse((await nget("https://ipwho.is/"+ip,9000)).text);if(!d.success)throw 0;return d}catch(e){const d=JSON.parse((await nget("https://ipapi.co/"+(ip?ip+"/":"")+"json/",9000)).text);if(d.error||!d.ip)throw new Error("پاسخ معتبر نیامد");return{ip:d.ip,country:d.country_name,flag:{emoji:flagOf(d.country_code)},city:d.city,connection:{isp:d.org}}}}
+async function geo(ip=""){try{const d=JSON.parse((await nget("https://ipwho.is/"+ip,9000)).text);if(!d.success)throw 0;return d}catch(e){const d=JSON.parse((await nget("https://ipapi.co/"+(ip?ip+"/":"")+"json/",9000)).text);if(d.error||!d.ip)throw new Error("پاسخ معتبر نیامد");return{ip:d.ip,country:d.country_name,flag:{emoji:flagOf(d.country_code)},city:d.city,connection:{isp:d.org}}}}
 const geoHtml=d=>`<div class="kv"><span>IP</span><span>${esc(d.ip)}</span></div><div class="kv"><span>کشور</span><span>${esc((d.flag&&d.flag.emoji||"")+" "+(d.country||"-"))}</span></div><div class="kv"><span>شهر</span><span>${esc(d.city||"-")}</span></div><div class="kv"><span>ISP</span><span>${esc(d.connection&&d.connection.isp||"-")}</span></div>`;
 async function probe(h,p,to,sc="HTTP"){
  const t=performance.now(),bridge=NATIVE?window.IPJokerVPN:null;
