@@ -218,6 +218,7 @@ nav button.on{
     connect:(host,port,type)=>call("connect",{host,port,type}),
     disconnect:()=>call("disconnect",{}),
     getStatus:()=>call("status",{}),
+    diagnostics:()=>call("diagnostics",{}),
     speedTest:()=>call("speedTest",{}),
     saveProfile:(host,port,type)=>call("save",{host,port,type},false),
     saveCurrentProfile:(host,port,type)=>call("save",{host,port,type},false),
@@ -235,9 +236,32 @@ const $=s=>document.querySelector(s),H=(s,h)=>{const e=$(s);if(e)e.innerHTML=h;r
 const st={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const THEMES={purple:["گرافیتی","#090d13","#121923","#182231","#293647","#8ba9d8","#c0d0e7"],blue:["آبی","#060a12","#101827","#162135","#263a5c","#3b82f6","#60a5fa"],green:["سبز","#060d09","#101a14","#16261c","#24432f","#10b981","#34d399"],yellow:["زرد","#0d0b05","#1b170d","#251f12","#473c1f","#eab308","#facc15"],red:["قرمز","#0d0607","#1c1012","#27161a","#4a2429","#ef4444","#f87171"]};
 function applyTheme(n){const t=THEMES[n]||THEMES.purple,s=document.documentElement.style;["--bg","--c1","--c2","--bd","--ac","--ac2"].forEach((k,i)=>s.setProperty(k,t[i+1]));const h=t[5];s.setProperty("--rgb",[1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(","));const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t[1]}
-const S={tab:"dash",proxy:st.get("proxy",{host:"",port:"",type:"HTTP"}),saved:st.get("saved",[]),theme:st.get("theme","purple"),log:[],found:[],dns:[],dst:{},pst:{},fmx:2500,minsec:0,secN:60,sp:0,sm:"",cp:0,cm:"",geo:null,busy:{},stop:false,fp:0,fm:"",dp:0,dm:"",arm:0};
+const S={tab:"dash",proxy:st.get("proxy",{host:"",port:"",type:"HTTP"}),saved:st.get("saved",[]),theme:st.get("theme","purple"),log:st.get("gotham.logs",[]),errors:st.get("gotham.errors",[]),found:[],dns:[],dst:{},pst:{},fmx:2500,minsec:0,secN:60,sp:0,sm:"",cp:0,cm:"",geo:null,busy:{},stop:false,fp:0,fm:"",dp:0,dm:"",arm:0};
 applyTheme(S.theme);
-const L=(l,m)=>{S.log.push(new Date().toLocaleTimeString("en-GB")+" ["+l+"] "+m);if(S.log.length>400)S.log.shift()};
+const L=(l,m)=>{
+ const entry=new Date().toISOString()+" ["+String(l).toUpperCase()+"] "+String(m);
+ S.log.push(entry);if(S.log.length>500)S.log.shift();
+ st.set("gotham.logs",S.log.slice(-350));
+ if(/^(ERR|ERROR|FAIL|JS|UNHANDLED|CONSOLE|RESOURCE)$/i.test(String(l))){
+  S.errors.push(entry);if(S.errors.length>100)S.errors.shift();
+  st.set("gotham.errors",S.errors.slice(-80));
+ }
+ if(window.GOTHAMDebug&&typeof window.GOTHAMDebug.postMessage==="function"&&/^(ERR|ERROR|FAIL|JS|UNHANDLED|CONSOLE|RESOURCE)$/i.test(String(l))){
+  try{window.GOTHAMDebug.postMessage(entry)}catch(_){}
+ }
+};
+window.addEventListener("error",event=>{
+ const target=event.target;
+ if(target&&target!==window&&target.src){L("RESOURCE",String(target.tagName||"resource")+" failed: "+target.src);return}
+ L("JS",(event.message||"Unhandled JavaScript error")+" @ "+(event.filename||"inline")+":"+event.lineno+":"+event.colno+(event.error&&event.error.stack?"\\n"+event.error.stack:""));
+},true);
+window.addEventListener("unhandledrejection",event=>{
+ const reason=event.reason;
+ L("UNHANDLED",reason&&reason.stack?reason.stack:String(reason||"Unhandled promise rejection"));
+});
+const originalConsoleError=console.error.bind(console);
+console.error=(...args)=>{L("CONSOLE",args.map(x=>x&&x.stack?x.stack:String(x)).join(" "));originalConsoleError(...args)};
+
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function toast(m){document.querySelectorAll(".toast").forEach(e=>e.remove());const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1500)}
@@ -638,10 +662,47 @@ const NET=[["GitHub Raw","https://raw.githubusercontent.com/TheSpeedX/PROXY-List
 async function netDiag(){const rows=[];H("#nd",'<div class="mu"><span class="sk"></span></div>');await pool(NET,5,async([n,u])=>{const t=performance.now();let m;try{const r=await nget(u,8000),tx=r.ok?r.text.length:0;m=`<span class="${r.ok?"g":"a"}">${r.ok?"✓":"⚠️"} HTTP ${r.status} · ${Math.round(performance.now()-t)}ms · ${tx}B</span>`}catch(e){try{await tf(u,6000,{mode:"no-cors",cache:"no-store"});m='<span class="a">⚠️ در دسترس، ولی CORS اجازهٔ خواندن نمی‌دهد</span>'}catch(_){m='<span class="r">✗ '+(e.name=="AbortError"?"timeout":"بسته/فیلتر")+"</span>"}}rows.push(`<div class="kv"><span>${n}</span><span>${m}</span></div>`);L("NET",n+" "+m.replace(/<[^>]+>/g,""));H("#nd",rows.join(""))},()=>false);const g=rows.filter(r=>r.includes('class="g"')).length;H("#nd",`<div class="${g?"g":"r"}" style="padding:6px 0">${g?"✅ "+g+" از "+NET.length+" منبع باز است":"❌ هیچ منبعی باز نیست؛ فیلترشکن را روشن کن"}</div>`+rows.join(""))}
 // ---------- settings
 V.set=()=>{H("#view",`<div class="card"><h3><b>🎨</b>تم رنگی</h3><div class="chips">${Object.entries(THEMES).map(([k,v])=>`<span class="chip ${S.theme==k?"on":""}" onclick="S.theme='${k}';st.set('theme','${k}');applyTheme('${k}');V.set()"><i style="background:${v[5]}"></i>${v[0]}</span>`).join("")}</div></div>
-<div class="card"><h3><b>🩺</b>دیباگ</h3><div class="kv"><span>پروتکل صفحه</span><span>${location.protocol}</span></div><div class="kv"><span>آنلاین</span><span>${navigator.onLine}</span></div><div class="kv"><span>نوع شبکه</span><span>${esc((navigator.connection&&navigator.connection.effectiveType)||"-")}</span></div><div class="kv"><span>داخل APK</span><span>${NATIVE}</span></div><div class="kv"><span>دانلود بومی</span><span>${!!NH()}</span></div><div class="kv"><span>صفحه امن</span><span>${window.isSecureContext}</span></div><div class="kv"><span>مرورگر</span><span>${esc(navigator.userAgent.slice(0,80))}</span></div><button class="btn full" onclick="netDiag()">🧪 تست دسترسی به منابع لیست</button><button class="btn full alt" onclick="selfTest()">✅ تست خودکار برنامه</button><button class="btn full alt" onclick="copyReport()">📋 کپی گزارش کامل (برای فرستادن به من)</button><div id="nd"></div></div>
-<div class="card"><h3><b>📜</b>لاگ</h3><div class="row"><button class="btn alt sm" onclick="copy(S.log.join('\\n'))">📋 کپی</button><button class="btn alt sm" onclick="S.log=[];V.set()">پاک کردن</button></div><pre>${esc(S.log.slice(-200).join("\n"))||"خالی"}</pre></div>
+<div class="card"><h3><b>🩺</b>مرکز عیب‌یابی</h3>
+<div class="kv"><span>نسخه رابط</span><span>GOTHAM 103</span></div>
+<div class="kv"><span>پروتکل صفحه</span><span>${location.protocol}</span></div>
+<div class="kv"><span>اتصال اینترنت</span><span>${navigator.onLine?"آنلاین":"آفلاین"}</span></div>
+<div class="kv"><span>نوع شبکه</span><span>${esc((navigator.connection&&navigator.connection.effectiveType)||"-")}</span></div>
+<div class="kv"><span>داخل APK</span><span>${NATIVE?"بله":"خیر"}</span></div>
+<div class="kv"><span>پل Native</span><span>${!!NH()?"فعال":"غیرفعال"}</span></div>
+<div class="kv"><span>کانال ثبت خطا</span><span>${!!window.GOTHAMDebug?"متصل":"در دسترس نیست"}</span></div>
+<div class="kv"><span>خطاهای ثبت‌شده</span><span class="${S.errors.length?"a":"g"}">${S.errors.length}</span></div>
+<div class="kv"><span>منابع پروکسی</span><span>${SRC.length}</span></div>
+<div class="kv"><span>پروکسی‌های موفق این نشست</span><span>${S.found.length}</span></div>
+<div class="row"><button class="btn full" onclick="netDiag()">🌐 بررسی دسترسی اینترنت</button><button class="btn full alt" onclick="bridgeDiag()">🔌 تست پل VPN</button></div>
+<div class="row"><button class="btn full alt" onclick="selfTest()">✅ تست خودکار</button><button class="btn full alt" onclick="copyReport()">📋 گزارش کامل</button></div>
+<div id="nd"></div></div>
+<div class="card"><h3><b>📜</b>گزارش رویدادها</h3>
+<div class="row"><button class="btn alt sm" onclick="copyLogs()">📋 کپی گزارش</button><button class="btn alt sm" onclick="clearLogs()">پاک‌سازی لاگ</button><button class="btn alt sm" onclick="clearErrors()">پاک‌سازی خطا</button></div>
+<div class="kv"><span>رویدادها</span><span>${S.log.length}</span></div><div class="kv"><span>خطاهای ثبت‌شده</span><span>${S.errors.length}</span></div>
+<pre>${esc(S.log.slice(-180).join("\n"))||"هنوز رویدادی ثبت نشده است."}</pre>
 <div class="card"><h3><b>🗑</b>داده‌ها</h3><button class="btn dng full" id="clr" onclick="clearAll()">پاک کردن پروکسی‌ها و تنظیمات</button></div>
 <div class="note"><b>نکات اتصال و امنیت:</b> نسخه APK از موتور داخلی sing-box و VPN اندروید استفاده می‌کند. وضعیت اتصال با IP خروجی بررسی می‌شود و تست سرعت از داخل تونل اجرا می‌شود. در تست HTTP درخواست HTTPS و گواهی مقصد بررسی می‌شود؛ برای SOCKS5 و HTTPS-proxy مرحلهٔ مذاکره/CONNECT بررسی می‌شود. پراکسی‌های عمومی ناشناس‌اند؛ امتیاز شهرت IP امنیت، عدم ثبت لاگ یا قابل اعتماد بودن اپراتور را تضمین نمی‌کند. برای بانک، رمزها و اطلاعات حساس از آن‌ها استفاده نکن.</div>`)};
+async function bridgeDiag(){
+ H("#nd",'<div class="mu"><span class="sk"></span> در حال بررسی پل بومی...</div>');
+ if(!NATIVE){H("#nd",'<div class="r">این نسخه در مرورگر اجرا شده؛ پل VPN فقط داخل APK فعال است.</div>');return}
+ const rows=[];
+ try{
+  const d=await window.IPJokerVPN.diagnostics();
+  rows.push(["آمادگی موتور",d.nativeReady?"آماده":"ناموفق"]);
+  rows.push(["وضعیت VPN",d.vpnStatus||"-"]);
+  rows.push(["تونل فعال",d.connected?"بله":"خیر"]);
+  if(d.startupError)rows.push(["خطای راه‌اندازی",d.startupError]);
+ }catch(e){rows.push(["پل تشخیصی","خطا: "+(e.message||e)])}
+ try{
+  const ip=await window.IPJokerVPN.fetchText("https://api.ipify.org?format=json");
+  rows.push(["دسترسی HTTPS",ip.ok?"موفق":"ناموفق · HTTP "+(ip.status||0)]);
+ }catch(e){rows.push(["دسترسی HTTPS",e.message||String(e)])}
+ H("#nd",rows.map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><span>'+esc(v)+'</span></div>').join(""));
+ L("DIAG","native bridge diagnostic: "+JSON.stringify(rows));
+}
+function copyLogs(){copy(S.log.slice(-350).join("\\n")||"GOTHAM: no logs")}
+function clearLogs(){S.log=[];st.set("gotham.logs",[]);V.set()}
+function clearErrors(){S.errors=[];st.set("gotham.errors",[]);V.set()}
 function selfTest(){const r=[],t=(n,f)=>{let o;try{o=!!f()}catch(e){o=false}r.push(`<div class="kv"><span>${n}</span><span class="${o?"g":"r"}">${o?"✓":"✗"}</span></div>`);L("TEST",n+" "+(o?"OK":"FAIL"))};
 t("IPv4 با پورت",()=>{const x=parseHost("1.2.3.4:1080");return x.h=="1.2.3.4"&&x.p=="1080"&&x.v4});
 t("IPv6 با پورت",()=>{const x=parseHost("[2001:db8::1]:8080");return x.h=="2001:db8::1"&&x.p=="8080"&&x.v6});
@@ -655,9 +716,28 @@ t("امتیاز: شهرت بهتر=ریسک کمتر",()=>scoreSec({h:"8.8.8.8",
 t("امتیاز: abuser=ناامن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:true,rep:{abuser:true,sc:0}}).lv==0);
 t("امتیاز: بدون اعتبار=حداکثر نیمه‌امن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:true,rep:null}).lv==1);
 t("امتیاز: پورت حساس=ناامن",()=>scoreSec({h:"8.8.8.8",p:22,ms:100,tls:true,rep:{sc:0}}).lv==0);
+t("منابع پروکسی پیکربندی شده‌اند",()=>Array.isArray(SRC)&&SRC.length>=40);
+t("پارس HTTPS CONNECT منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"DE",protocol:"https",ip:"8.8.8.8",port:8080}]),new Set(),"JSON");return q.has("HTTP|8.8.8.8:8080|DE")});
+t("پارس SOCKS5 منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"FR",protocol:"socks5",ip:"1.1.1.1",port:1080}]),new Set(),"JSON");return q.has("SOCKS5|1.1.1.1:1080|FR")});
+t("پل ثبت خطا در APK",()=>!NATIVE||!!window.GOTHAMDebug);
 if(NATIVE)t("دانلود بومی APK",()=>!!NH());
 H("#nd",r.join(""))}
-function copyReport(){const c=navigator.connection||{};copy(["GOTHAM report "+new Date().toISOString(),"page: "+location.protocol,"online: "+navigator.onLine,"net: "+(c.effectiveType||"-"),"secure: "+window.isSecureContext,"apk: "+NATIVE+" nativeHttp: "+!!NH(),"UA: "+navigator.userAgent,"proxy: "+JSON.stringify(S.proxy),"found: "+S.found.length+" / analyzer: "+S.an.length,"--- log ---",...S.log].join("\n"))}
+async function copyReport(){
+ const c=navigator.connection||{};let native="not running in APK";
+ if(NATIVE){try{native=JSON.stringify(await window.IPJokerVPN.diagnostics())}catch(e){native="diagnostics failed: "+(e.message||e)}}
+ copy([
+  "GOTHAM 103 diagnostic report "+new Date().toISOString(),
+  "page: "+location.href,"online: "+navigator.onLine,
+  "net: "+(c.effectiveType||"-")+" / "+(c.type||"-"),
+  "secure: "+window.isSecureContext,
+  "apk: "+NATIVE+" / bridge: "+!!NH()+" / jsDebugChannel: "+!!window.GOTHAMDebug,
+  "native: "+native,"UA: "+navigator.userAgent,
+  "proxy: "+JSON.stringify(S.proxy),
+  "found: "+S.found.length+" / errors: "+S.errors.length,
+  "--- runtime errors ---",...S.errors,
+  "--- event log ---",...S.log.slice(-350)
+ ].join("\\n"))
+}
 function clearAll(){if(Date.now()-S.arm>3000){S.arm=Date.now();T("#clr","مطمئنی؟ دوباره بزن");return}try{localStorage.clear()}catch(e){}S.saved=[];S.proxy={host:"",port:"",type:"HTTP"};S.theme="purple";applyTheme("purple");toast("پاک شد");V.set()}
 syncNativeSaved();const t0=location.hash.slice(1);render(V[t0]?t0:"dash");
 </script></body></html>
