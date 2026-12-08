@@ -82,11 +82,65 @@ try {
   const failedLabels = await page.locator("#nd .r").evaluateAll(nodes => nodes.map(node => node.closest(".kv")?.innerText || node.innerText));
   assert.deepEqual(failedLabels, [], "built-in JavaScript self-tests must all pass: " + failedLabels.join(" | "));
 
+  const mockPage = await browser.newPage({
+    viewport: { width: 393, height: 852 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+  });
+  const mockErrors = [];
+  mockPage.on("pageerror", error => mockErrors.push(error.stack || error.message));
+  await mockPage.addInitScript(() => {
+    window.IPJokerNative = { postMessage: () => {} };
+    window.GOTHAMDebug = { postMessage: () => {} };
+    const proxyRows = [
+      { protocol: "http", ip: "1.1.1.1", port: 8080, country_code: "US", uptime_percent: 97, ssl: true, anonymity: "elite", latency_ms: 180, last_checked: Date.now() / 1000 },
+      { protocol: "socks5", ip: "5.255.99.75", port: 1080, country_code: "NL", uptime_percent: 94, ssl: true, anonymity: "elite", latency_ms: 240, last_checked: Date.now() / 1000 },
+      { protocol: "http", ip: "80.74.54.148", port: 3128, country_code: "DE", uptime_percent: 91, ssl: false, anonymity: "anonymous", latency_ms: 300, last_checked: Date.now() / 1000 },
+    ];
+    const monosansRows = [
+      { protocol: "socks5", host: "91.107.179.68", port: 10809, timeout: 0.18, geolocation: { continent: { code: "EU" }, country: { iso_code: "DE" } } },
+    ];
+    window.IPJokerVPN = {
+      connect: async () => ({ ok: true, connected: true, internetOk: true, exitIp: "5.255.99.75", message: "mock connected" }),
+      disconnect: async () => ({ ok: true, connected: false }),
+      diagnostics: async () => ({ ok: true, nativeReady: true, connected: false, vpnStatus: "stopped" }),
+      probeProxy: async (_host, _port, _type) => ({ ok: true, ms: 120, target: "mock-judge", message: "mock handshake success" }),
+      fetchText: async url => {
+        if (url.includes("api.ipify.org")) return { ok: true, status: 200, text: JSON.stringify({ ip: "8.8.8.8" }) };
+        if (url.includes("ipwho.is")) return { ok: true, status: 200, text: JSON.stringify({ success: true, ip: "8.8.8.8", country: "United States", flag: { emoji: "🇺🇸" }, city: "Mountain View", connection: { isp: "Mock ISP" } }) };
+        if (url.includes("api.ipapi.is")) return { ok: true, status: 200, text: JSON.stringify({ ip: "8.8.8.8", is_abuser: false, is_tor: false, is_vpn: false, is_crawler: false, is_bogon: false, company: { abuser_score: "0", name: "Mock ISP" }, asn: { abuser_score: "0", org: "Mock ASN" }, location: { country_code: "US" } }) };
+        if (url.includes("monosans/proxy-list")) return { ok: true, status: 200, text: JSON.stringify(monosansRows) };
+        if (url.includes("TheSpeedX") && url.includes("socks5")) return { ok: true, status: 200, text: "9.9.9.9:1080\n" };
+        if (url.includes("TheSpeedX") && url.includes("http")) return { ok: true, status: 200, text: "8.8.4.4:8080\n" };
+        if (url.includes("openproxylist") && url.includes("SOCKS5")) return { ok: true, status: 200, text: "4.2.2.2:1080\n" };
+        if (url.includes("openproxylist") && url.includes("HTTPS_RAW")) return { ok: true, status: 200, text: "4.2.2.1:8080\n" };
+        if (url.includes("hookzof")) return { ok: true, status: 200, text: "208.102.51.6:58208\n" };
+        if (url.includes("/proxies/")) return { ok: true, status: 200, text: JSON.stringify(proxyRows) };
+        return { ok: true, status: 200, text: "ok" };
+      },
+    };
+  });
+  await mockPage.goto(origin, { waitUntil: "domcontentloaded" });
+  await mockPage.waitForSelector("#nav button.on");
+  await mockPage.evaluate(() => render("find"));
+  await mockPage.evaluate(() => runFind());
+  const globalResultCount = await mockPage.evaluate(() => S.found.length);
+  assert.ok(globalResultCount >= 4, "mocked multi-source scan must retain more than 2-3 working proxies");
+  const metadataCount = await mockPage.evaluate(() => S.found.filter(f => f.quality != null).length);
+  assert.ok(metadataCount >= 2, "provider uptime/anonymity/latency metadata is preserved");
+  await mockPage.evaluate(() => { S.region = "eu"; st.set("region", "eu"); });
+  await mockPage.evaluate(() => render("find"));
+  await mockPage.evaluate(() => runFind());
+  const euOnly = await mockPage.evaluate(() => S.found.every(f => EU_CODES.has(f.cc)));
+  assert.ok(euOnly, "Europe scope must exclude non-European source records");
+  assert.deepEqual(mockErrors, [], "mocked native proxy scan must not throw runtime errors");
+  await mockPage.close();
+
   const theme = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
   assert.ok(theme && theme !== "none", "premium background theme is applied");
   assert.deepEqual(pageErrors, [], "no uncaught JavaScript runtime exceptions");
 
-  console.log("GOTHAM UI smoke test passed: dashboard, all tabs, premium styling, global/Europe finder controls, IP lookup, geolocation, expanded source parsers, self-tests, and no uncaught JS exceptions.");
+  console.log("GOTHAM UI + proxy engine smoke test passed: all tabs, global/EU scopes, real finder pipeline with mocked native handshakes, source metadata ranking, IP lookup, geolocation, self-tests, and no uncaught JS exceptions.");
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
