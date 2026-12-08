@@ -438,10 +438,10 @@ function parseProxySource(raw,out,type="HTTP",sourceCountry=""){
    if(!row||typeof row!=="object")continue;
    const cc=String(row.country_code||sourceCountry||"").toUpperCase();
    const proto=String(row.protocol||"").toLowerCase();
-   const kind=proto==="socks5"?"SOCKS5":(proto==="http"||proto==="https")?"HTTP":"";
+   const kinds=proto==="socks5"?["SOCKS5"]:proto==="http"?["HTTP"]:proto==="https"?["HTTPS","HTTP"]:[];
    const ip=String(row.ip||"").trim(),port=Number(row.port);
-   if(EU_CODES.has(cc)&&kind&&isPub4(ip)&&Number.isInteger(port)&&port>0&&port<=65535)
-    out.add(kind+"|"+ip+":"+port+"|"+cc);
+   if(EU_CODES.has(cc)&&kinds.length&&isPub4(ip)&&Number.isInteger(port)&&port>0&&port<=65535)
+    kinds.forEach(kind=>out.add(kind+"|"+ip+":"+port+"|"+cc));
   }
   return out;
  }
@@ -741,7 +741,7 @@ t("امتیاز: abuser=ناامن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:tr
 t("امتیاز: بدون اعتبار=حداکثر نیمه‌امن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:true,rep:null}).lv==1);
 t("امتیاز: پورت حساس=ناامن",()=>scoreSec({h:"8.8.8.8",p:22,ms:100,tls:true,rep:{sc:0}}).lv==0);
 t("منابع پروکسی پیکربندی شده‌اند",()=>Array.isArray(SRC)&&SRC.length>=40);
-t("پارس HTTPS CONNECT منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"DE",protocol:"https",ip:"8.8.8.8",port:8080}]),new Set(),"JSON");return q.has("HTTP|8.8.8.8:8080|DE")});
+t("پارس HTTPS CONNECT منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"DE",protocol:"https",ip:"8.8.8.8",port:8080}]),new Set(),"JSON");return q.has("HTTPS|8.8.8.8:8080|DE")&&q.has("HTTP|8.8.8.8:8080|DE")});
 t("پارس SOCKS5 منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"FR",protocol:"socks5",ip:"1.1.1.1",port:1080}]),new Set(),"JSON");return q.has("SOCKS5|1.1.1.1:1080|FR")});
 t("پل ثبت خطا در APK",()=>!NATIVE||!!window.GOTHAMDebug);
 if(NATIVE)t("دانلود بومی APK",()=>!!NH());
