@@ -120,10 +120,16 @@ try {
       },
     };
   });
+  console.log("Proxy integration: loading mock APK bridge...");
   await mockPage.goto(origin, { waitUntil: "domcontentloaded" });
   await mockPage.waitForSelector("#nav button.on");
   await mockPage.evaluate(() => render("find"));
-  await mockPage.evaluate(() => runFind());
+  console.log("Proxy integration: starting mocked global source scan...");
+  await Promise.race([
+    mockPage.evaluate(() => runFind()),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("Mock global proxy scan exceeded 90 seconds")), 90000)),
+  ]);
+  console.log("Proxy integration: global scan completed.");
   const globalResultCount = await mockPage.evaluate(() => S.found.length);
   assert.ok(globalResultCount >= 4, "mocked multi-source scan must retain more than 2-3 working proxies");
   const metadataCount = await mockPage.evaluate(() => S.found.filter(f => f.quality != null).length);
