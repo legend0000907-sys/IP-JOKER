@@ -106,6 +106,10 @@ try {
       diagnostics: async () => ({ ok: true, nativeReady: true, connected: false, vpnStatus: "stopped" }),
       probeProxy: async (_host, _port, _type) => ({ ok: true, ms: 120, target: "mock-judge", message: "mock handshake success" }),
       fetchText: async url => {
+        if (url.includes("mock.sources/json")) return { ok: true, status: 200, text: JSON.stringify(proxyRows) };
+        if (url.includes("mock.sources/monosans")) return { ok: true, status: 200, text: JSON.stringify(monosansRows) };
+        if (url.includes("mock.sources/http")) return { ok: true, status: 200, text: "9.9.9.9:8080\\n" };
+        if (url.includes("mock.sources/socks5")) return { ok: true, status: 200, text: "5.255.99.75:1080\\n" };
         if (url.includes("api.ipify.org")) return { ok: true, status: 200, text: JSON.stringify({ ip: "8.8.8.8" }) };
         if (url.includes("ipwho.is")) return { ok: true, status: 200, text: JSON.stringify({ success: true, ip: "8.8.8.8", country: "United States", flag: { emoji: "🇺🇸" }, city: "Mountain View", connection: { isp: "Mock ISP" } }) };
         if (url.includes("api.ipapi.is")) return { ok: true, status: 200, text: JSON.stringify({ ip: "8.8.8.8", is_abuser: false, is_tor: false, is_vpn: false, is_crawler: false, is_bogon: false, company: { abuser_score: "0", name: "Mock ISP" }, asn: { abuser_score: "0", org: "Mock ASN" }, location: { country_code: "US" } }) };
@@ -123,20 +127,37 @@ try {
   console.log("Proxy integration: loading mock APK bridge...");
   await mockPage.goto(origin, { waitUntil: "domcontentloaded" });
   await mockPage.waitForSelector("#nav button.on");
-  await mockPage.evaluate(() => render("find"));
-  console.log("Proxy integration: starting mocked global source scan...");
+  await mockPage.evaluate(() => {
+    S.testSources = [
+      ["Mock JSON", ["https://mock.sources/json"], "JSON", ""],
+      ["Mock Monosans", ["https://mock.sources/monosans"], "JSON", ""],
+      ["Mock HTTP text", ["https://mock.sources/http"], "HTTP", ""],
+      ["Mock SOCKS5 text", ["https://mock.sources/socks5"], "SOCKS5", ""],
+    ];
+    render("find");
+  });
+  console.log("Proxy integration: starting four-source mocked global scan...");
   await Promise.race([
     mockPage.evaluate(() => runFind()),
-    new Promise((_, reject) => setTimeout(() => reject(new Error("Mock global proxy scan exceeded 90 seconds")), 90000)),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("Mock global proxy scan exceeded 30 seconds")), 30000)),
   ]);
   console.log("Proxy integration: global scan completed.");
   const globalResultCount = await mockPage.evaluate(() => S.found.length);
   assert.ok(globalResultCount >= 4, "mocked multi-source scan must retain more than 2-3 working proxies");
   const metadataCount = await mockPage.evaluate(() => S.found.filter(f => f.quality != null).length);
   assert.ok(metadataCount >= 2, "provider uptime/anonymity/latency metadata is preserved");
-  await mockPage.evaluate(() => { S.region = "eu"; st.set("region", "eu"); });
-  await mockPage.evaluate(() => render("find"));
-  await mockPage.evaluate(() => runFind());
+  await mockPage.evaluate(() => {
+    S.region = "eu"; st.set("region", "eu");
+    S.testSources = [
+      ["Mock EU JSON", ["https://mock.sources/json"], "JSON", ""],
+      ["Mock EU Monosans", ["https://mock.sources/monosans"], "JSON", ""],
+    ];
+    render("find");
+  });
+  await Promise.race([
+    mockPage.evaluate(() => runFind()),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("Mock Europe proxy scan exceeded 30 seconds")), 30000)),
+  ]);
   const euOnly = await mockPage.evaluate(() => S.found.every(f => EU_CODES.has(f.cc)));
   assert.ok(euOnly, "Europe scope must exclude non-European source records");
   assert.deepEqual(mockErrors, [], "mocked native proxy scan must not throw runtime errors");
