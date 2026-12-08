@@ -586,7 +586,7 @@ async function stabTopP(){const a=visF().slice(0,10);if(!a.length)return toast("
 async function secScan(manual){if(S.busy.sec)return;const q=S.found.filter(f=>!f.sec).sort((a,b)=>(b.quality??-1)-(a.quality??-1)||a.ms-b.ms).slice(0,S.secN);if(!q.length){if(manual)toast("چیزی برای بررسی نیست");return}
 S.busy.sec=1;let d=0;const sp=(p,m)=>{S.sp=p;S.sm=m;if(S.tab=="find"){const b=$("#sb2");if(b)b.style.width=p+"%";T("#smsg",m)}};sp(0,`🛡 بررسی امنیت ${q.length} پروکسی...`);
 await pool(q,4,async f=>{try{f.sec=await secOne(f.h,f.p,f.ms)}catch(e){L("ERR","sec "+f.h+": "+(e.message||e));f.sec=scoreSec({h:f.h,p:f.p,ms:f.ms,tls:false,rep:null})}d++;sp(Math.round(d/q.length*100),`🛡 امنیت ${d}/${q.length}`);showFound()},()=>S.stop);
-const g=S.found.filter(f=>f.sec&&f.sec.lv==2).length,m=S.found.filter(f=>f.sec&&f.sec.lv==1).length;sp(100,`🛡 پایان · 🟢 ${g} گزارش منفی کمتر · 🟡 ${m} شهرت تأییدنشده`+(Date.now()<S.repOff?" · ⚠️ سرویس اعتبار IP در دسترس نبود؛ نتایج حداکثر نیمه‌امن‌اند":""));S.busy.sec=0;showFound()}
+const g=S.found.filter(f=>f.sec&&f.sec.lv==2).length,m=S.found.filter(f=>f.sec&&f.sec.lv==1).length;sp(100,`🛡 پایان · 🟢 ${g} گزارش منفی کمتر · 🟡 ${m} شهرت تأییدنشده · 🔴 ${S.found.filter(f=>f.sec&&f.sec.lv===0).length} پرریسک`+(Date.now()<S.repOff?" · ⚠️ سرویس اعتبار IP در دسترس نبود؛ آن‌ها را امن فرض نکن":""));S.busy.sec=0;showFound()}
 const srcName=i=>SRC[i][0];
 function showChk(){const r=S.chk;if(!r){H("#crs","");return}const live=r.filter(x=>x&&x.n>0),dead=r.map((x,i)=>x&&x.n==0?i:-1).filter(i=>i>=0);
 H("#crs",(dead.length?`<div class="r" style="padding:6px 0">❌ ${dead.length} منبع بدون IP معتبر:</div><div class="tiny">${dead.map(i=>esc(srcName(i))).join("<br>")}</div>`:"")+(live.length?`<div class="g" style="padding:6px 0">✅ ${live.length} منبع فعال:</div><div class="tiny">${r.map((x,i)=>x&&x.n>0?esc(srcName(i))+" — "+x.n:"").filter(Boolean).join("<br>")}</div>`:""))}
@@ -648,9 +648,10 @@ async function runFind(){
    k++;fprog(Math.round(k/srcs.length*18),`دانلود ${k}/${srcs.length} · منبع فعال: ${ok} · آی‌پی یکتا: ${all.size}`);
   },()=>S.stop||all.size>=60000);
   if(S.stop){fprog(0,"دانلود متوقف شد");return}
-  if(all.size)st.set("lc.eu",shuffleList([...all]).slice(0,20000));
+  const cacheKey="lc."+S.region;
+  if(all.size)st.set(cacheKey,shuffleList([...all]).slice(0,20000));
   else{
-   const cache=st.get("lc.eu",[]);
+   const cache=st.get(cacheKey,S.region==="world"?st.get("lc.eu",[]):[]);
    if(cache.length){cache.forEach(x=>all.add(x));L("INFO","cache "+cache.length);fprog(18,"⚠️ دانلود نشد؛ از آخرین فهرست ذخیره‌شده استفاده شد ("+cache.length+")")}
   }
   const items=[...all].sort((a,b)=>candidateRank(b)-candidateRank(a)).slice(0,n);
