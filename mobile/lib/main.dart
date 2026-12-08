@@ -56,7 +56,11 @@ class _IpJokerHomeState extends State<IpJokerHome> {
         },
       )
       ..setNavigationDelegate(NavigationDelegate(
-        onPageFinished: (_) {
+        onPageStarted: (url) {
+          debugPrint('GOTHAM WebView navigation started: $url');
+        },
+        onPageFinished: (url) {
+          debugPrint('GOTHAM WebView finished: $url');
           if (mounted) setState(() => ready = true);
           _showStartupError();
         },
@@ -90,9 +94,13 @@ class _IpJokerHomeState extends State<IpJokerHome> {
 
   Future<void> _showStartupError() async {
     if (!ready || startupError == null) return;
-    await controller.runJavaScript(
-      'window.__ipjokerStartupError && window.__ipjokerStartupError(${jsonEncode(startupError.toString())});',
-    );
+    try {
+      await controller.runJavaScript(
+        'window.__ipjokerStartupError && window.__ipjokerStartupError(${jsonEncode(startupError.toString())});',
+      );
+    } catch (error) {
+      debugPrint('GOTHAM could not display native startup error in WebView: $error');
+    }
   }
 
   Future<void> _reply(String id, Map<String, dynamic> result) async {
