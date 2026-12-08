@@ -368,7 +368,8 @@ async function probe(h,p,to,sc="HTTP"){
 }
 async function pool(a,n,fn,stop){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<a.length&&!stop()){const x=a[i++];try{await fn(x)}catch(e){}}}))}
 const msb=ms=>`<span class="badge ${ms<1000?"g":ms<4000?"a":"r"}">${ms}ms</span>`;
-const qualityBadge=f=>{if(f.quality==null)return "<span class=\"badge a\">کیفیت منبع نامشخص</span>";const cls=f.quality>=75?"g":f.quality>=45?"a":"r";return "<span class=\"badge "+cls+"\">کیفیت منبع "+f.quality+"/100</span>"};\nconst V={};
+const qualityBadge=f=>{if(f.quality==null)return "<span class=\"badge a\">کیفیت منبع نامشخص</span>";const cls=f.quality>=75?"g":f.quality>=45?"a":"r";return "<span class=\"badge "+cls+"\">کیفیت منبع "+f.quality+"/100</span>"};
+const V={};
 // ---------- dashboard
 V.dash=()=>{const p=S.proxy;H("#view",`
 <div class="card hero"><div class="ring" id="hf">🃏</div><div class="ip" id="hip"></div><div class="mu" id="hm"></div><button class="btn full" onclick="myIp()">🔄 بررسی IP من</button><div class="row"><button class="btn alt" onclick="if(S.geo)copy(S.geo.ip)">📋 کپی IP</button><button class="btn alt" onclick="anaMine()">🔬 تحلیل همین IP</button></div></div>
