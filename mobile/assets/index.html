@@ -460,7 +460,7 @@ if(r)S.rep[ip]=r;return r}
 function scoreSec(o){const{h,p,ms,tls,rep}=o,why=[],bad=[];if(!isPub4(h))return{s:0,lv:0,why,bad:["آی‌پی خصوصی/رزرو/نامعتبر"]};let s=50,cap=70;
 if(BADP.has(+p)){s-=40;bad.push("پورت حساس "+p+" (پروکسی نیست)")}else if(STDP.has(+p)){s+=5;why.push("پورت استاندارد")}else{s-=5;why.push("پورت غیرمعمول")}
 if(tls){s+=20;why.push("TLS معتبر روی همین پورت")}else why.push("رمزنگاری تا خود پروکسی تأیید نشده؛ امتیاز حداکثر ۷۰");
-if(!rep){why.push("اعتبار IP بررسی نشد (دادهٔ شهرت در دسترس نیست)")}else{
+if(!rep){cap=64;why.push("اعتبار IP بررسی نشد (دادهٔ شهرت در دسترس نیست؛ سقف امتیاز ۶۴)")}else{
 if(rep.bogon){s-=50;bad.push("bogon")}if(rep.abuser){s-=35;bad.push("IP گزارش‌شده برای سوءاستفاده")}if(rep.tor){s-=30;bad.push("خروجی Tor")}
 if(rep.crawler){s-=10;why.push("کرالر/اسکنر")}if(rep.sc>.05){s-=25;bad.push("امتیاز سوءاستفاده بالا")}else if(rep.sc>.01){s-=10;why.push("امتیاز سوءاستفاده متوسط")}
 if(!rep.abuser&&!rep.tor&&!rep.crawler&&!rep.bogon&&rep.sc<=.01){s+=20;why.push("سابقهٔ تمیز")}}
@@ -735,7 +735,7 @@ t("استخراج IP:PORT",()=>"a 1.1.1.1:80 b".match(/(\d{1,3}(?:\.\d{1,3}){3})
 t("ذخیره‌سازی",()=>{localStorage.setItem("_t","1");const o=localStorage.getItem("_t")=="1";localStorage.removeItem("_t");return o});
 t("کلیپ‌بورد API",()=>!!navigator.clipboard||typeof document.execCommand==="function");
 t("IP خصوصی رد می‌شود",()=>!isPub4("192.168.1.1")&&!isPub4("10.0.0.1")&&!isPub4("127.0.0.1")&&!isPub4("172.20.1.1")&&!isPub4("100.64.0.1")&&!isPub4("224.0.0.1")&&isPub4("8.8.8.8")&&isPub4("172.32.0.1"));
-t("پارسر لیست",()=>{const x=parseList("1.1.1.1:80\n999.1.1.1:80\n8.8.8.8:99999\nx9.9.9.9:8080 10.1.1.1:80");return x.size==2&&x.has("1.1.1.1:80")&&x.has("9.9.9.9:8080")});
+t("پارسر لیست",()=>{const x=parseList("1.1.1.1:80\n999.1.1.1:80\n8.8.8.8:99999\nx9.9.9.9:8080 10.1.1.1:80");return x.size==2&&x.has("HTTP|1.1.1.1:80")&&x.has("HTTP|9.9.9.9:8080")});
 t("امتیاز: شهرت بهتر=ریسک کمتر",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:false,rep:{abuser:false,tor:false,crawler:false,bogon:false,sc:0}}).lv==2);
 t("امتیاز: abuser=ناامن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:true,rep:{abuser:true,sc:0}}).lv==0);
 t("امتیاز: بدون اعتبار=حداکثر نیمه‌امن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:true,rep:null}).lv==1);
