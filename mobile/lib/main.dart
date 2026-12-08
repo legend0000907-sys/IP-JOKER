@@ -261,8 +261,8 @@ class _IpJokerHomeState extends State<IpJokerHome> {
       final client = HttpClient()
         ..connectionTimeout = const Duration(seconds: 6)
         ..idleTimeout = const Duration(seconds: 2)
-        ..findProxy = (_) => 'DIRECT'
         ..userAgent = 'GOTHAM-Tunnel-Check/2.0';
+      client.findProxy = (_) => 'DIRECT';
       try {
         final request = await client.getUrl(Uri.parse(url)).timeout(const Duration(seconds: 7));
         final response = await request.close().timeout(const Duration(seconds: 8));
