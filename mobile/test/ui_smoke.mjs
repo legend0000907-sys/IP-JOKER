@@ -142,8 +142,10 @@ try {
     new Promise((_, reject) => setTimeout(() => reject(new Error("Mock global proxy scan exceeded 30 seconds")), 30000)),
   ]);
   console.log("Proxy integration: global scan completed.");
-  const globalResultCount = await mockPage.evaluate(() => S.found.length);
-  assert.ok(globalResultCount >= 4, "mocked multi-source scan must retain more than 2-3 working proxies");
+  const scanDebug = await mockPage.evaluate(() => ({ region: S.region, candidates: S.testSources, found: S.found, progress: S.fm, logs: S.log.slice(-80) }));
+  const globalResultCount = scanDebug.found.length;
+  console.log("Proxy integration diagnostic:", JSON.stringify(scanDebug));
+  assert.ok(globalResultCount >= 4, "mocked multi-source scan returned "+globalResultCount+" results; debug="+JSON.stringify(scanDebug));
   const metadataCount = await mockPage.evaluate(() => S.found.filter(f => f.quality != null).length);
   assert.ok(metadataCount >= 2, "provider uptime/anonymity/latency metadata is preserved");
   await mockPage.evaluate(() => {
