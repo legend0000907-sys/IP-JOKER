@@ -102,114 +102,152 @@ class _IpJokerHomeState extends State<IpJokerHome> {
 
   Future<Map<String, dynamic>> _probeProxy(String host, int port, String type) async {
     final watch = Stopwatch()..start();
-    Socket? socket;
-    try {
-      const targetHost = 'www.gstatic.com';
-      const targetPort = 443;
-      final kind = type.toUpperCase();
+    final kind = type.toUpperCase();
+    const targets = <List<String>>[
+      ['www.cloudflare.com', '/cdn-cgi/trace'],
+      ['api.ipify.org', '/?format=json'],
+      ['www.gstatic.com', '/generate_204'],
+    ];
+    final failures = <String>[];
 
+    try {
       if (kind == 'HTTP') {
-        // HttpClient performs CONNECT, validates the destination TLS certificate,
-        // and requires a real HTTP response instead of trusting an open TCP port.
+        // Test multiple independent HTTPS destinations so one blocked judge
+        // does not cause a working HTTP CONNECT proxy to be rejected.
         final authority = host.contains(':') ? '[$host]:$port' : '$host:$port';
-        final client = HttpClient()
-          ..connectionTimeout = const Duration(seconds: 5)
-          ..idleTimeout = const Duration(seconds: 2)
-          ..userAgent = 'GOTHAM-Proxy-Check/1.0'
-          ..findProxy = (_) => 'PROXY $authority';
-        try {
-          final request = await client
-              .getUrl(Uri.https(targetHost, '/generate_204'))
-              .timeout(const Duration(seconds: 8));
-          final response = await request.close().timeout(const Duration(seconds: 8));
-          await response.drain<void>().timeout(const Duration(seconds: 3));
-          if (response.statusCode != 204 && response.statusCode != 200) {
-            throw HttpException('HTTPS check returned HTTP ${response.statusCode}');
+        for (final target in targets) {
+          final client = HttpClient()
+            ..connectionTimeout = const Duration(seconds: 5)
+            ..idleTimeout = const Duration(seconds: 2)
+            ..userAgent = 'GOTHAM-Proxy-Check/2.0'
+            ..findProxy = (_) => 'PROXY $authority';
+          try {
+            final request = await client
+                .getUrl(Uri.https(target[0], target[1]))
+                .timeout(const Duration(seconds: 7));
+            request.followRedirects = false;
+            final response = await request.close().timeout(const Duration(seconds: 7));
+            final status = response.statusCode;
+            await response.drain<void>().timeout(const Duration(seconds: 3));
+            if (status == HttpStatus.ok || status == HttpStatus.noContent) {
+              return {
+                'ok': true,
+                'status': status,
+                'ms': watch.elapsedMilliseconds,
+                'verified': 'https-connect',
+                'target': target[0],
+                'message': 'HTTP proxy CONNECT and HTTPS response succeeded via ${target[0]}',
+              };
+            }
+            failures.add('${target[0]}: HTTP $status');
+          } catch (error) {
+            failures.add('${target[0]}: $error');
+          } finally {
+            client.close(force: true);
           }
-          return {
-            'ok': true,
-            'status': response.statusCode,
-            'ms': watch.elapsedMilliseconds,
-            'verified': 'https-get',
-            'message': 'HTTPS request and certificate validation through HTTP proxy succeeded',
-          };
-        } finally {
-          client.close(force: true);
         }
+        throw HttpException('No HTTPS judge succeeded: ${failures.join(' | ')}');
       }
 
       if (kind == 'SOCKS5') {
-        socket = await Socket.connect(host, port, timeout: const Duration(seconds: 5));
-        final reader = _SocketReader(socket);
-        socket.add([0x05, 0x01, 0x00]);
-        await socket.flush();
-        final greeting = await reader.readExact(2).timeout(const Duration(seconds: 4));
-        if (greeting[0] != 0x05 || greeting[1] != 0x00) {
-          throw const FormatException('SOCKS5 no-auth negotiation failed');
+        // Try more than one destination because public proxies may restrict hosts.
+        for (final target in targets) {
+          Socket? socket;
+          try {
+            socket = await Socket.connect(host, port, timeout: const Duration(seconds: 5));
+            final reader = _SocketReader(socket);
+            socket.add([0x05, 0x01, 0x00]);
+            await socket.flush();
+            final greeting = await reader.readExact(2).timeout(const Duration(seconds: 4));
+            if (greeting[0] != 0x05 || greeting[1] != 0x00) {
+              throw const FormatException('SOCKS5 no-auth negotiation failed');
+            }
+            final domain = utf8.encode(target[0]);
+            socket.add([0x05, 0x01, 0x00, 0x03, domain.length, ...domain, 0x01, 0xBB]);
+            await socket.flush();
+            final head = await reader.readExact(4).timeout(const Duration(seconds: 5));
+            if (head[0] != 0x05 || head[1] != 0x00) {
+              throw FormatException('SOCKS5 CONNECT rejected (code ${head[1]})');
+            }
+            final atyp = head[3];
+            final addrLen = atyp == 0x01
+                ? 4
+                : atyp == 0x04
+                    ? 16
+                    : atyp == 0x03
+                        ? (await reader.readExact(1)).first
+                        : -1;
+            if (addrLen < 0) throw const FormatException('Invalid SOCKS5 address type');
+            await reader.readExact(addrLen + 2).timeout(const Duration(seconds: 4));
+            return {
+              'ok': true,
+              'status': 200,
+              'ms': watch.elapsedMilliseconds,
+              'verified': 'socks5-connect',
+              'target': target[0],
+              'message': 'SOCKS5 negotiation and remote CONNECT succeeded via ${target[0]}',
+            };
+          } catch (error) {
+            failures.add('${target[0]}: $error');
+          } finally {
+            socket?.destroy();
+          }
         }
-        final domain = utf8.encode(targetHost);
-        socket.add([0x05, 0x01, 0x00, 0x03, domain.length, ...domain, 0x01, 0xBB]);
-        await socket.flush();
-        final head = await reader.readExact(4).timeout(const Duration(seconds: 5));
-        if (head[0] != 0x05 || head[1] != 0x00) {
-          throw FormatException('SOCKS5 CONNECT rejected (code ${head[1]})');
-        }
-        final atyp = head[3];
-        final addrLen = atyp == 0x01
-            ? 4
-            : atyp == 0x04
-                ? 16
-                : atyp == 0x03
-                    ? (await reader.readExact(1)).first
-                    : -1;
-        if (addrLen < 0) throw const FormatException('Invalid SOCKS5 address type');
-        await reader.readExact(addrLen + 2).timeout(const Duration(seconds: 4));
-        return {
-          'ok': true,
-          'status': 200,
-          'ms': watch.elapsedMilliseconds,
-          'verified': 'socks5-connect',
-          'message': 'SOCKS5 negotiation and remote CONNECT succeeded; full TLS throughput is not measured',
-        };
+        throw SocketException('No SOCKS5 destination CONNECT succeeded: ${failures.join(' | ')}');
       }
 
       if (kind == 'HTTPS') {
-        socket = await SecureSocket.connect(
-          host,
-          port,
-          timeout: const Duration(seconds: 6),
-          supportedProtocols: const ['http/1.1'],
-        );
-        final reader = _SocketReader(socket);
-        socket.add(utf8.encode(
-          'CONNECT $targetHost:$targetPort HTTP/1.1\r\n'
-          'Host: $targetHost:$targetPort\r\n'
-          'User-Agent: GOTHAM-Proxy-Check/1.0\r\n'
-          'Proxy-Connection: keep-alive\r\n\r\n',
-        ));
-        await socket.flush();
-        final header = utf8.decode(
-          await reader.readHeader().timeout(const Duration(seconds: 7)),
-          allowMalformed: true,
-        );
-        final firstLine = header.split('\r\n').first;
-        if (!RegExp(r'^HTTP/1\.[01] 200(?: |$)').hasMatch(firstLine)) {
-          throw FormatException('HTTPS-proxy CONNECT rejected: $firstLine');
+        // HTTPS means TLS to the proxy endpoint, then an HTTP CONNECT request.
+        for (final target in targets) {
+          Socket? socket;
+          try {
+            socket = await SecureSocket.connect(
+              host,
+              port,
+              timeout: const Duration(seconds: 6),
+              supportedProtocols: const ['http/1.1'],
+            );
+            final reader = _SocketReader(socket);
+            socket.add(utf8.encode(
+              'CONNECT ${target[0]}:443 HTTP/1.1\\r\\n'
+              'Host: ${target[0]}:443\\r\\n'
+              'User-Agent: GOTHAM-Proxy-Check/2.0\\r\\n'
+              'Proxy-Connection: keep-alive\\r\\n\\r\\n',
+            ));
+            await socket.flush();
+            final header = utf8.decode(
+              await reader.readHeader().timeout(const Duration(seconds: 7)),
+              allowMalformed: true,
+            );
+            final firstLine = header.split('\\r\\n').first;
+            if (RegExp(r'^HTTP/1\\.[01] 200(?: |$)').hasMatch(firstLine)) {
+              return {
+                'ok': true,
+                'status': 200,
+                'ms': watch.elapsedMilliseconds,
+                'verified': 'https-proxy-connect',
+                'target': target[0],
+                'message': 'TLS to HTTPS proxy and CONNECT succeeded via ${target[0]}',
+              };
+            }
+            failures.add('${target[0]}: $firstLine');
+          } catch (error) {
+            failures.add('${target[0]}: $error');
+          } finally {
+            socket?.destroy();
+          }
         }
-        return {
-          'ok': true,
-          'status': 200,
-          'ms': watch.elapsedMilliseconds,
-          'verified': 'https-proxy-connect',
-          'message': 'TLS to HTTPS proxy and CONNECT tunnel negotiation succeeded',
-        };
+        throw SocketException('No HTTPS-proxy CONNECT succeeded: ${failures.join(' | ')}');
       }
 
       throw FormatException('Unsupported proxy type: $type');
     } catch (error) {
-      return {'ok': false, 'ms': watch.elapsedMilliseconds, 'message': error.toString()};
-    } finally {
-      socket?.destroy();
+      return {
+        'ok': false,
+        'ms': watch.elapsedMilliseconds,
+        'message': error.toString(),
+        'failures': failures.take(3).toList(),
+      };
     }
   }
 
@@ -217,30 +255,36 @@ class _IpJokerHomeState extends State<IpJokerHome> {
     const endpoints = [
       'https://api.ipify.org?format=json',
       'https://www.cloudflare.com/cdn-cgi/trace',
+      'https://checkip.amazonaws.com',
+      'https://icanhazip.com',
     ];
     for (final url in endpoints) {
-      final client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 6);
-      client.idleTimeout = const Duration(seconds: 2);
-      client.findProxy = (_) => 'DIRECT';
-      client.userAgent = 'GOTHAM-Tunnel-Check/1.0';
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 6)
+        ..idleTimeout = const Duration(seconds: 2)
+        ..findProxy = (_) => 'DIRECT'
+        ..userAgent = 'GOTHAM-Tunnel-Check/2.0';
       try {
         final request = await client.getUrl(Uri.parse(url)).timeout(const Duration(seconds: 7));
         final response = await request.close().timeout(const Duration(seconds: 8));
-        if (response.statusCode != HttpStatus.ok) continue;
+        if (response.statusCode != HttpStatus.ok) {
+          await response.drain<void>();
+          continue;
+        }
         final body = await response
             .transform(utf8.decoder)
             .join()
             .timeout(const Duration(seconds: 5));
+        String? candidate;
         if (url.contains('ipify')) {
           final decoded = jsonDecode(body) as Map<String, dynamic>;
-          final ip = decoded['ip']?.toString();
-          if (ip != null && InternetAddress.tryParse(ip) != null) return ip;
+          candidate = decoded['ip']?.toString();
+        } else if (url.contains('cloudflare')) {
+          candidate = RegExp(r'^ip=(.+)$', multiLine: true).firstMatch(body)?.group(1)?.trim();
         } else {
-          final match = RegExp(r'^ip=(.+)$', multiLine: true).firstMatch(body);
-          final ip = match?.group(1)?.trim();
-          if (ip != null && InternetAddress.tryParse(ip) != null) return ip;
+          candidate = body.trim();
         }
+        if (candidate != null && InternetAddress.tryParse(candidate) != null) return candidate;
       } catch (error) {
         debugPrint('GOTHAM tunnel egress check failed for $url: $error');
       } finally {
@@ -309,10 +353,13 @@ class _IpJokerHomeState extends State<IpJokerHome> {
 
   Future<void> _handle(String raw) async {
     var id = '0';
+    var action = 'unknown';
+    var stage = 'decode-request';
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       id = data['id']?.toString() ?? '0';
-      final action = data['action'] as String? ?? '';
+      action = data['action'] as String? ?? '';
+      stage = 'dispatch-$action';
       final args = (data['args'] as Map?)?.cast<String, dynamic>() ?? {};
 
       switch (action) {
@@ -335,6 +382,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
           break;
 
         case 'connect':
+          stage = 'validate-proxy';
           final host = (args['host'] ?? '').toString();
           final port = int.tryParse((args['port'] ?? '').toString()) ?? 0;
           final type = (args['type'] ?? 'HTTP').toString();
@@ -343,7 +391,9 @@ class _IpJokerHomeState extends State<IpJokerHome> {
             break;
           }
           final proxyLink = buildProxyLink(host: host, port: port, type: type);
+          stage = 'request-vpn-permission';
           await SingBox.instance.requestNotificationPermission();
+          stage = 'start-sing-box';
           await _serializeVpn(() async {
             if (SingBox.instance.status.isActive) {
               await SingBox.instance.switchServer(proxyLink);
@@ -351,7 +401,9 @@ class _IpJokerHomeState extends State<IpJokerHome> {
               await SingBox.instance.connect(proxyLink);
             }
           });
+          stage = 'read-vpn-status';
           final active = SingBox.instance.status.isActive;
+          stage = 'verify-exit-ip';
           final exitIp = active ? await _verifyTunnelExitIp() : null;
           int? proxyPingMs;
           if (active) {
@@ -408,10 +460,11 @@ class _IpJokerHomeState extends State<IpJokerHome> {
           await _reply(id, {'ok': false, 'message': 'درخواست ناشناخته است'});
       }
     } on SingBoxException catch (error) {
-      await _reply(id, {'ok': false, 'message': error.message});
+      debugPrint('GOTHAM action=$action stage=$stage sing-box error: ${error.message}');
+      await _reply(id, {'ok': false, 'action': action, 'stage': stage, 'errorType': 'SingBoxException', 'message': error.message});
     } catch (error) {
-      debugPrint('GOTHAM action error: $error');
-      await _reply(id, {'ok': false, 'message': error.toString()});
+      debugPrint('GOTHAM action=$action stage=$stage error: $error');
+      await _reply(id, {'ok': false, 'action': action, 'stage': stage, 'errorType': error.runtimeType.toString(), 'message': error.toString()});
     }
   }
 
