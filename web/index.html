@@ -209,7 +209,6 @@ function parseList(t,out,type="HTTP"){
  }
  return out;
 }
-const EU_CODES=new Set(EU_SOURCE_COUNTRIES.map(x=>x[0]));
 function parseProxySource(raw,out,type="HTTP",sourceCountry=""){
  out=out||new Set;
  if(String(type).toUpperCase()==="JSON"){
@@ -257,6 +256,7 @@ H("#pr",'<span class="sk"></span>');const t=await probe(p.host,p.port,6000,p.typ
 const EU_SOURCE_COUNTRIES=[
  ["AL","al"],["AT","at"],["BE","be"],["BA","ba"],["BG","bg"],["HR","hr"],["CY","cy"],["CZ","cz"],["DK","dk"],["EE","ee"],["FI","fi"],["FR","fr"],["DE","de"],["GR","gr"],["HU","hu"],["IS","is"],["IE","ie"],["IT","it"],["LV","lv"],["LI","li"],["LT","lt"],["LU","lu"],["MT","mt"],["MD","md"],["MC","mc"],["ME","me"],["NL","nl"],["MK","mk"],["NO","no"],["PL","pl"],["PT","pt"],["RO","ro"],["SM","sm"],["RS","rs"],["SK","sk"],["SI","si"],["ES","es"],["SE","se"],["CH","ch"],["TR","tr"],["UA","ua"],["GB","gb"]
 ];
+const EU_CODES=new Set(EU_SOURCE_COUNTRIES.map(x=>x[0]));
 const SOURCE_URLS=EU_SOURCE_COUNTRIES.map(([cc,path])=>[`ProxyScrape ${cc}`,[`https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/${path}/data.json`],"JSON",cc]);
 const SRC=SOURCE_URLS;
 const px=u=>["https://api.allorigins.win/raw?url="+encodeURIComponent(u)];
