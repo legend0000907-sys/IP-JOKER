@@ -638,7 +638,7 @@ async function runFind(){
   const ff=$("#ff"),file=ff&&ff.files&&ff.files[0];
   if(file){const tx=await file.text();parseList(tx,all,"HTTP");L("INFO","file "+file.name+" (HTTP)") }
   const cu=(($("#fu")||{}).value||"").trim(),base=SRC;
-  const srcs=cu?[["custom",[cu,...px(cu)],"HTTP",""],...base]:base;
+  const srcs=Array.isArray(S.testSources)?S.testSources:(cu?[["custom",[cu,...px(cu)],"HTTP",""],...base]:base);
   S.minsec=0;st.set("minsec",0);
   await pool(srcs.slice(),6,async([nm,us,srcType,srcCountry])=>{
    if(S.stop)return;
