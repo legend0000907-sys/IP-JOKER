@@ -614,7 +614,7 @@ function candidateRank(item){
  const hasMeta=uptime>0||ssl||!!anon||lat>0||checked>0;
  let score=hasMeta?22:0;
  score+=uptime*.45+(ssl?10:0)+(anon==="elite"?16:anon==="anonymous"?7:anon==="transparent"?-18:0);
- if(lat>0){if(!uptime&&!f.ssl&&!anon)score=70-lat/50;else score+=Math.max(-10,14-lat/180)}
+ if(lat>0){if(!uptime&&!ssl&&!anon)score=70-lat/50;else score+=Math.max(-10,14-lat/180)}
  if(checked>0){const age=Math.max(0,(Date.now()/1000-checked)/3600);score+=Math.max(-18,14-age*.7)}
  return score;
 }
