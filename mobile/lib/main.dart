@@ -49,13 +49,19 @@ class _IpJokerHomeState extends State<IpJokerHome> {
         'IPJokerNative',
         onMessageReceived: (message) => _handle(message.message),
       )
+      ..addJavaScriptChannel(
+        'GOTHAMDebug',
+        onMessageReceived: (message) {
+          debugPrint('GOTHAM JS: ${message.message}');
+        },
+      )
       ..setNavigationDelegate(NavigationDelegate(
         onPageFinished: (_) {
           if (mounted) setState(() => ready = true);
           _showStartupError();
         },
         onWebResourceError: (error) {
-          debugPrint('GOTHAM WebView: ${error.description}');
+          debugPrint('GOTHAM WebView resource error: code=${error.errorCode} mainFrame=${error.isForMainFrame} url=${error.url} description=${error.description}');
         },
       ))
       ..loadFlutterAsset('assets/index.html');
@@ -73,6 +79,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
         ),
       ));
       nativeReady = true;
+      debugPrint('GOTHAM sing-box initialized successfully');
     } catch (error) {
       startupError = error;
       debugPrint('GOTHAM sing-box init failed: $error');
@@ -447,6 +454,17 @@ class _IpJokerHomeState extends State<IpJokerHome> {
             'message': status.name,
           });
           break;
+        case 'diagnostics':
+          final status = SingBox.instance.status;
+          await _reply(id, {
+            'ok': true,
+            'nativeReady': nativeReady,
+            'connected': status.isActive,
+            'vpnStatus': status.name,
+            'startupError': startupError?.toString(),
+          });
+          break;
+
 
         case 'speedTest':
           await _reply(id, await _runSpeedTest());
@@ -459,12 +477,12 @@ class _IpJokerHomeState extends State<IpJokerHome> {
         default:
           await _reply(id, {'ok': false, 'message': 'درخواست ناشناخته است'});
       }
-    } on SingBoxException catch (error) {
-      debugPrint('GOTHAM action=$action stage=$stage sing-box error: ${error.message}');
-      await _reply(id, {'ok': false, 'action': action, 'stage': stage, 'errorType': 'SingBoxException', 'message': error.message});
-    } catch (error) {
-      debugPrint('GOTHAM action=$action stage=$stage error: $error');
-      await _reply(id, {'ok': false, 'action': action, 'stage': stage, 'errorType': error.runtimeType.toString(), 'message': error.toString()});
+    } on SingBoxException catch (error, stackTrace) {
+      debugPrint('GOTHAM action=$action stage=$stage sing-box error: ${error.message}\\n$stackTrace');
+      await _reply(id, {'ok': false, 'action': action, 'stage': stage, 'errorType': 'SingBoxException', 'message': error.message, 'stack': stackTrace.toString().split('\\n').take(12).join('\\n')});
+    } catch (error, stackTrace) {
+      debugPrint('GOTHAM action=$action stage=$stage error: $error\\n$stackTrace');
+      await _reply(id, {'ok': false, 'action': action, 'stage': stage, 'errorType': error.runtimeType.toString(), 'message': error.toString(), 'stack': stackTrace.toString().split('\\n').take(12).join('\\n')});
     }
   }
 
