@@ -334,6 +334,15 @@ const deadNames=S.chk.map((x,i)=>x&&x.n==0?srcName(i):null).filter(Boolean);if(!
 cp(100,`${S.stopC?"متوقف شد · ":""}<b>${ok}</b> از ${done.length} منبع IP معتبر دارند · ${bad} خالی/خراب · مجموع ${all.size} IP:PORT یکتا`+(ok<3?" · ⚠️ تعداد منابع فعال خیلی کم است؛ احتمالاً شبکه/فیلتر مشکل دارد، پس منبعی کنار گذاشته نشد":""));
 L("SRC",`checked ${done.length}: ok=${ok} bad=${bad} unique=${all.size} dead=${deadNames.join(",")}`);S.busy.chk=0;if(S.tab=="find"){showChk();const b=$("#cb");if(b)b.disabled=false}}
 function shuffleList(a){const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
+function probeFailureClass(message){
+ const m=String(message||"").toLowerCase();
+ if(/timed out|timeout/.test(m))return "timeout";
+ if(/connection refused/.test(m))return "connection refused";
+ if(/handshake|tls|certificate|secure socket/.test(m))return "TLS/handshake";
+ if(/connect rejected|http 403|http 407|forbidden/.test(m))return "proxy refused/blocked CONNECT";
+ if(/network is unreachable|no address associated|failed host lookup|socketexception/.test(m))return "network/closed socket";
+ return String(message||"unknown").replace(/\s+/g," ").slice(0,72);
+}
 async function runFind(){
  if(S.busy.find||S.busy.chk)return toast("یک عملیات در حال اجراست");
  S.busy.find=1;S.stop=false;S.found=[];S.pst={};for(const k in DLE)delete DLE[k];
@@ -365,28 +374,31 @@ async function runFind(){
   const items=shuffleList([...all]).slice(0,n);
   if(!items.length){fprog(0,await failWhy());return}
   L("INFO","Finder candidates: "+items.length+" IP:PORT from "+ok+" sources");
-  let done=0,failedFast=0;
-  await pool(items,16,async item=>{
+  let done=0;const probeErrors={};
+  await pool(items,8,async item=>{
    if(S.stop)return;
    const pair=item.split("|"),type=pair.length>1?pair[0]:"HTTP",parts=(pair.length>1?pair[1]:pair[0]).split(":"),cc=String(pair[2]||"").toUpperCase();if(parts.length!==2)return;
    const [h,p]=parts,r=await probe(h,p,mx,type);
    done++;
-   if(r.r==="ok"&&r.ms<=mx){
+   if(r.r==="ok"){
     let verifiedCountry=cc;
     if(!verifiedCountry){const geo=await repOf(h);verifiedCountry=String(geo?.cc||"").toUpperCase()}
     if(EU_CODES.has(verifiedCountry)){
-     S.found.push({h,p,type,cc:verifiedCountry,ms:r.ms,verified:true});
+     S.found.push({h,p,type,cc:verifiedCountry,ms:r.ms,verified:true,target:r.target||""});
      if(S.found.length%4===1)showFound();
     }
+   }else{
+    const reason=probeFailureClass(r.message||"نامشخص");
+    probeErrors[reason]=(probeErrors[reason]||0)+1;
    }
-   else if(r.r==="err"&&r.ms<40)failedFast++;
    if(done%5===0||done===items.length){
     fprog(18+Math.round(done/items.length*82),`تست ${done} از ${items.length} · تونل‌پذیر: ${S.found.length}`);
    }
   },()=>S.stop);
-  const warn=done>=100&&!S.found.length&&failedFast/done>.8?" ⚠️ تقریباً همهٔ تست‌ها سریع رد شدند؛ اتصال سرویس اندروید یا دسترسی شبکه را بررسی کن.":"";
-  fprog(100,`${S.stop?"متوقف شد":"پایان"} · ${S.found.length} پروکسی با handshake موفق از ${done} تست · ${ok} منبع فعال${warn}`);
-  L("INFO",`Finder done: ${S.found.length} proxy handshakes accepted from ${done} tests`);
+  const slow=S.found.filter(f=>f.ms>mx).length;
+  const causes=Object.entries(probeErrors).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>k+" ×"+v).join(" · ");
+  fprog(100,`${S.stop?"متوقف شد":"پایان"} · ${S.found.length} پروکسی با handshake موفق از ${done} تست · ${S.found.length-slow} زیر ${mx}ms · ${slow} کندتر · ${ok} منبع فعال${causes?" · خطاهای رایج: "+causes:""}`);
+  L("INFO", "Finder done: success="+S.found.length+", slow="+slow+", tested="+done+", sources="+ok+", failures="+JSON.stringify(probeErrors));
   if(!S.stop&&S.found.length){fprog(100,`اسکن تمام شد؛ بررسی امنیت ${Math.min(S.found.length,S.secN)} مورد برتر شروع می‌شود...`);await secScan(false)}
  }catch(e){
   L("ERR","Finder: "+(e&&e.message||e));
