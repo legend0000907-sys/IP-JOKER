@@ -84,7 +84,7 @@ const $=s=>document.querySelector(s),H=(s,h)=>{const e=$(s);if(e)e.innerHTML=h;r
 const st={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const THEMES={purple:["بنفش","#07070d","#12121d","#191927","#2a2a42","#a855f7","#c084fc"],blue:["آبی","#060a12","#101827","#162135","#263a5c","#3b82f6","#60a5fa"],green:["سبز","#060d09","#101a14","#16261c","#24432f","#10b981","#34d399"],yellow:["زرد","#0d0b05","#1b170d","#251f12","#473c1f","#eab308","#facc15"],red:["قرمز","#0d0607","#1c1012","#27161a","#4a2429","#ef4444","#f87171"]};
 function applyTheme(n){const t=THEMES[n]||THEMES.purple,s=document.documentElement.style;["--bg","--c1","--c2","--bd","--ac","--ac2"].forEach((k,i)=>s.setProperty(k,t[i+1]));const h=t[5];s.setProperty("--rgb",[1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(","));const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t[1]}
-const S={tab:"dash",proxy:st.get("proxy",{host:"",port:"",type:"HTTP"}),saved:st.get("saved",[]),theme:st.get("theme","purple"),log:[],found:[],dns:[],dst:{},pst:{},fmx:400,minsec:0,secN:60,sp:0,sm:"",cp:0,cm:"",geo:null,busy:{},stop:false,fp:0,fm:"",dp:0,dm:"",arm:0};
+const S={tab:"dash",proxy:st.get("proxy",{host:"",port:"",type:"HTTP"}),saved:st.get("saved",[]),theme:st.get("theme","purple"),log:[],found:[],dns:[],dst:{},pst:{},fmx:2500,minsec:0,secN:60,sp:0,sm:"",cp:0,cm:"",geo:null,busy:{},stop:false,fp:0,fm:"",dp:0,dm:"",arm:0};
 applyTheme(S.theme);
 const L=(l,m)=>{S.log.push(new Date().toLocaleTimeString("en-GB")+" ["+l+"] "+m);if(S.log.length>400)S.log.shift()};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -218,7 +218,7 @@ function parseProxySource(raw,out,type="HTTP",sourceCountry=""){
    if(!row||typeof row!=="object")continue;
    const cc=String(row.country_code||sourceCountry||"").toUpperCase();
    const proto=String(row.protocol||"").toLowerCase();
-   const kind=proto==="socks5"?"SOCKS5":proto==="http"?"HTTP":"";
+   const kind=proto==="socks5"?"SOCKS5":(proto==="http"||proto==="https")?"HTTP":"";
    const ip=String(row.ip||"").trim(),port=Number(row.port);
    if(EU_CODES.has(cc)&&kind&&isPub4(ip)&&Number.isInteger(port)&&port>0&&port<=65535)
     out.add(kind+"|"+ip+":"+port+"|"+cc);
@@ -257,7 +257,14 @@ const EU_SOURCE_COUNTRIES=[
  ["AL","al"],["AT","at"],["BE","be"],["BA","ba"],["BG","bg"],["HR","hr"],["CY","cy"],["CZ","cz"],["DK","dk"],["EE","ee"],["FI","fi"],["FR","fr"],["DE","de"],["GR","gr"],["HU","hu"],["IS","is"],["IE","ie"],["IT","it"],["LV","lv"],["LI","li"],["LT","lt"],["LU","lu"],["MT","mt"],["MD","md"],["MC","mc"],["ME","me"],["NL","nl"],["MK","mk"],["NO","no"],["PL","pl"],["PT","pt"],["RO","ro"],["SM","sm"],["RS","rs"],["SK","sk"],["SI","si"],["ES","es"],["SE","se"],["CH","ch"],["TR","tr"],["UA","ua"],["GB","gb"]
 ];
 const EU_CODES=new Set(EU_SOURCE_COUNTRIES.map(x=>x[0]));
-const SOURCE_URLS=EU_SOURCE_COUNTRIES.map(([cc,path])=>[`ProxyScrape ${cc}`,[`https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/${path}/data.json`],"JSON",cc]);
+const SOURCE_BASE="https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/";
+const SOURCE_URLS=[
+ ["ProxyScrape ALL",[SOURCE_BASE+"all/data.json"],"JSON",""],
+ ["ProxyScrape HTTP",[SOURCE_BASE+"protocols/http/data.json"],"JSON",""],
+ ["ProxyScrape HTTPS-CONNECT",[SOURCE_BASE+"protocols/https/data.json"],"JSON",""],
+ ["ProxyScrape SOCKS5",[SOURCE_BASE+"protocols/socks5/data.json"],"JSON",""],
+ ...EU_SOURCE_COUNTRIES.map(([cc,path])=>["ProxyScrape "+cc,[SOURCE_BASE+"countries/"+path+"/data.json"],"JSON",cc])
+];
 const SRC=SOURCE_URLS;
 const px=u=>["https://api.allorigins.win/raw?url="+encodeURIComponent(u)];
 const host=u=>{try{return new URL(u).hostname}catch(e){return u}};
@@ -297,7 +304,7 @@ V.find=()=>{const b=S.busy.find,fn=S.fn||5000;H("#view",`${HTTPS?NOHTTPS:""}<div
 <div class="card"><h3><b>🧾</b>بررسی منابع (${SRC.length})</h3><div class="mu">هر منبع را دانلود می‌کند و می‌شمارد چند IP:PORT معتبر و عمومی دارد. منابع خالی/خراب ۱۲ ساعت از اسکن کنار گذاشته می‌شوند.</div><div class="row"><button class="btn alt" id="cb" onclick="checkSrc()" ${S.busy.chk?"disabled":""}>🧪 بررسی همهٔ منابع</button><button class="btn alt" onclick="S.stopC=true">⏹ توقف</button></div><button class="btn alt full" onclick="st.set('dead',null);toast('لیست منابع خراب پاک شد')">♻️ بازنشانی منابع کنارگذاشته</button><div class="bar"><i id="cbar" style="width:${S.cp||0}%"></i></div><div id="cmsg" class="mu">${S.cm||""}</div><div id="crs"></div></div>
 <div class="card"><h3><b>✅</b>نتایج<span style="flex:1"></span><button class="btn sm alt" onclick="secScan(true)">🛡</button><button class="btn sm alt" onclick="stabTopP()">📊</button><button class="btn sm alt" onclick="copyFound()">کپی</button></h3><div id="fres"></div></div>`);showFound();showChk()};
 let fq=0;
-const visF=()=>{const m=S.minsec;return[...S.found].filter(f=>m==0||(f.sec&&f.sec.lv>=m)).sort((x,y)=>(y.sec?y.sec.lv:-1)-(x.sec?x.sec.lv:-1)||(y.sec?y.sec.s:0)-(x.sec?x.sec.s:0)||x.ms-y.ms)};
+const visF=()=>{const m=S.minsec,mx=Number(S.fmx)||2500;return[...S.found].filter(f=>(f.ms||0)<=mx&&(m==0||(f.sec&&f.sec.lv>=m))).sort((x,y)=>(y.sec?y.sec.lv:-1)-(x.sec?x.sec.lv:-1)||(y.sec?y.sec.s:0)-(x.sec?x.sec.s:0)||x.ms-y.ms)};
 function showFound(){if(fq)return;fq=requestAnimationFrame(()=>{fq=0;const all=S.found,a=visF(),pend=all.filter(f=>!f.sec).length,chk=all.length-pend;
 const b=a.find(f=>f.sec&&f.sec.lv>=Math.max(1,S.minsec)||f.sec&&S.minsec==0&&f.sec.lv>0);
 const best=b?`<div class="best"><b>🏆 بهترین پروکسی (ایمن‌ترین، سپس سریع‌ترین)</b><div class="item" style="flex-wrap:wrap;border:0"><span class="badge">${esc(b.type||"HTTP")}</span><span class="badge">${flagOf(b.cc)} ${esc(b.cc||"EU")}</span><span class="m">${b.h}:${b.p}</span>${secBadge(b.sec)}${msb(b.ms)}<button class="btn sm alt" data-c="${String(b.type||"HTTP").toLowerCase()}://${b.h}:${b.p}" onclick="cp(this)">📋</button><button class="btn sm" onclick="pickF('${b.h}','${b.p}','${b.type||"HTTP"}')">استفاده</button><div class="why">${secWhy(b.sec)}</div></div></div>`:"";
