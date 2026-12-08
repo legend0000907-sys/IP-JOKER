@@ -301,7 +301,7 @@ const HTTPS=location.protocol=="https:";
 const NATIVE=!!(window.IPJokerNative&&typeof window.IPJokerNative.postMessage==="function"&&window.IPJokerVPN&&typeof window.IPJokerVPN.connect==="function");
 const NH=()=>NATIVE?window.IPJokerVPN:null;
 const NOHTTPS='<div class="note"><b class="a">⚠️ این صفحه روی https باز شده</b><br>ممکن است مرورگر/وب‌ویو درخواست http را مسدود کند. در APK باید cleartext و mixed-content فعال باشد، وگرنه همه تست‌ها ناموفق می‌شوند.</div>';
-const flagOf=c=>c&&c.length==2?String.fromCodePoint(...[...c.toUpperCase()].map(x=>127397+x.charCodeAt(0))):"🌐";
+const flagOf=c=>!c||c==="ZZ"||c.length!==2?"🌐":String.fromCodePoint(...[...c.toUpperCase()].map(x=>127397+x.charCodeAt(0)));
 async function tf(u,ms=12000,o={}){const c=new AbortController(),id=setTimeout(()=>c.abort(),ms);try{return await fetch(u,{...o,signal:c.signal})}finally{clearTimeout(id)}}
 async function nget(u,ms=9000){
  const bridge=NATIVE?window.IPJokerVPN:null;
@@ -343,8 +343,8 @@ async function probe(h,p,to,sc="HTTP"){
  }catch(e){return{r:"err",ms:Math.round(performance.now()-t),message:e.message||String(e)}}
 }
 async function pool(a,n,fn,stop){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<a.length&&!stop()){const x=a[i++];try{await fn(x)}catch(e){}}}))}
-const msb=ms=>`<span class="badge ${ms<400?"g":ms<1200?"a":"r"}">${ms}ms</span>`;
-const V={};
+const msb=ms=>`<span class="badge ${ms<1000?"g":ms<4000?"a":"r"}">${ms}ms</span>`;
+const qualityBadge=f=>{if(f.quality==null)return "<span class=\"badge a\">کیفیت منبع نامشخص</span>";const cls=f.quality>=75?"g":f.quality>=45?"a":"r";return "<span class=\"badge "+cls+"\">کیفیت منبع "+f.quality+"/100</span>"};\nconst V={};
 // ---------- dashboard
 V.dash=()=>{const p=S.proxy;H("#view",`
 <div class="card hero"><div class="ring" id="hf">🃏</div><div class="ip" id="hip"></div><div class="mu" id="hm"></div><button class="btn full" onclick="myIp()">🔄 بررسی IP من</button><div class="row"><button class="btn alt" onclick="if(S.geo)copy(S.geo.ip)">📋 کپی IP</button><button class="btn alt" onclick="anaMine()">🔬 تحلیل همین IP</button></div></div>
