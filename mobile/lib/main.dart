@@ -123,7 +123,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
             ..findProxy = (_) => 'PROXY $authority';
           try {
             final request = await client
-                .getUrl(Uri.https(target[0], target[1]))
+                .getUrl(Uri.parse('https://${target[0]}${target[1]}'))
                 .timeout(const Duration(seconds: 7));
             request.followRedirects = false;
             final response = await request.close().timeout(const Duration(seconds: 7));
@@ -209,18 +209,18 @@ class _IpJokerHomeState extends State<IpJokerHome> {
             );
             final reader = _SocketReader(socket);
             socket.add(utf8.encode(
-              'CONNECT ${target[0]}:443 HTTP/1.1\\r\\n'
-              'Host: ${target[0]}:443\\r\\n'
-              'User-Agent: GOTHAM-Proxy-Check/2.0\\r\\n'
-              'Proxy-Connection: keep-alive\\r\\n\\r\\n',
+              'CONNECT ${target[0]}:443 HTTP/1.1\r\n'
+              'Host: ${target[0]}:443\r\n'
+              'User-Agent: GOTHAM-Proxy-Check/2.0\r\n'
+              'Proxy-Connection: keep-alive\r\n\r\n',
             ));
             await socket.flush();
             final header = utf8.decode(
               await reader.readHeader().timeout(const Duration(seconds: 7)),
               allowMalformed: true,
             );
-            final firstLine = header.split('\\r\\n').first;
-            if (RegExp(r'^HTTP/1\\.[01] 200(?: |$)').hasMatch(firstLine)) {
+            final firstLine = header.split('\r\n').first;
+            if (RegExp(r'^HTTP/1\.[01] 200(?: |$)').hasMatch(firstLine)) {
               return {
                 'ok': true,
                 'status': 200,
