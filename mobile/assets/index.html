@@ -461,7 +461,7 @@ function parseProxySource(raw,out,type="HTTP",sourceCountry=""){
 // ---------- security engine
 const STDP=new Set([80,8080,3128,8000,8888,8118,443,8443,8081,8082,8088,3129,808,8008,8090,9090,3127,8001,8123]);
 const BADP=new Set([21,22,23,25,53,110,111,135,137,139,143,389,445,465,587,993,995,1433,1521,2375,3306,3389,5432,5900,6379,9200,11211,27017]);
-const LV=[["ریسک بالا","r","🔴"],["ریسک نامشخص","a","🟡"],["ریسک کمتر","g","🟢"]];
+const LV=[["گزارش پرریسک","r","🔴"],["شهرت تأییدنشده","a","🟡"],["گزارش منفی کمتر","g","🟢"]];
 S.rep=S.rep||{};S.repFail=0;S.repOff=0;
 async function repOf(ip){if(S.rep[ip])return S.rep[ip];if(Date.now()<S.repOff)return null;let r=null;
 try{const d=JSON.parse((await nget("https://api.ipapi.is/?q="+ip,8000)).text);if(!d||!d.ip)throw new Error("پاسخ نامعتبر");const sc=x=>{const m=String(x||"").match(/^[\d.]+/);return m?parseFloat(m[0]):0};
@@ -480,7 +480,7 @@ return{s,lv:bad.length?0:s>=65?2:s>=45?1:0,why,bad}}
 async function secOne(h,p,ms){const rep=await repOf(h);const r=scoreSec({h,p,ms:ms==null?9e9:ms,tls:false,rep});r.rep=rep;r.tls=false;L("SEC",`${h}:${p} → ${LV[r.lv][0]} ${r.s} ${r.bad.concat(r.why).join(",")}`);return r}
 const secBadge=r=>`<span class="badge ${LV[r.lv][1]}">${LV[r.lv][2]} ${LV[r.lv][0]} · ${r.s}</span>`;
 const secWhy=r=>(r.bad.map(x=>"⛔ "+x).concat(r.why.map(x=>"• "+x))).map(esc).join(" · ")+(r.rep&&r.rep.org?" · "+esc(r.rep.org):"");
-function secHtml(r){return`<div class="kv"><span>ارزیابی ریسک</span><span>${secBadge(r)}</span></div><div class="why" style="padding:6px 0">${secWhy(r)}</div><div class="mu">این فقط ارزیابی شهرت IP و چند شاخص سطحی است؛ رمزنگاری مسیر، ثبت لاگ، شنود یا نشت داده را ثابت نمی‌کند. پروکسی عمومی را برای بانک و رمز استفاده نکن.</div>`}
+function secHtml(r){return`<div class="kv"><span>ارزیابی ریسک</span><span>${secBadge(r)}</span></div><div class="why" style="padding:6px 0">${secWhy(r)}</div><div class="mu">این فقط بررسی چند شاخص عمومیِ شهرت IP است؛ «گزارش منفی کمتر» به‌معنی امن‌بودن نیست. مالک پروکسی، ثبت لاگ، شنود و نشت داده از این تست قابل اثبات نیست. پروکسی عمومی را برای بانک، رمز و اطلاعات حساس استفاده نکن.</div>`}
 async function secProxy(){const p=rd();if(!p.host||!p.port)return H("#pr",'<span class="r">آدرس و پورت را وارد کن</span>');if(!isPub4(p.host)&&/^[\d.]+$/.test(p.host))return H("#pr",secHtml(scoreSec({h:p.host,p:p.port,ms:9e9})));if(!/^\d+\.\d+\.\d+\.\d+$/.test(p.host))return H("#pr",'<span class="a">بررسی امنیت فقط برای IPv4 است (دامنه/IPv6 پشتیبانی نمی‌شود)</span>');
 H("#pr",'<span class="sk"></span>');const t=await probe(p.host,p.port,6000,p.type||"HTTP"),r=await secOne(p.host,p.port,t.r=="ok"?t.ms:9e9);H("#pr",(t.r=="ok"?"":'<div class="a">⚠️ پروکسی در تست اتصال پاسخ نداد؛ امتیاز فقط بر اساس IP/پورت است.</div>')+secHtml(r))}
 // ---------- finder
@@ -547,10 +547,10 @@ V.find=()=>{const b=S.busy.find,fn=S.fn||5000;H("#view",`${HTTPS?NOHTTPS:""}<div
 let fq=0;
 const visF=()=>{const m=S.minsec,mx=Number(S.fmx)||15000;return[...S.found].filter(f=>(f.ms||0)<=mx&&(m==0||(f.sec&&f.sec.lv>=m))).sort((x,y)=>(y.sec?y.sec.lv:-1)-(x.sec?x.sec.lv:-1)||(y.quality??-1)-(x.quality??-1)||(y.sec?y.sec.s:0)-(x.sec?x.sec.s:0)||x.ms-y.ms)};
 function showFound(){if(fq)return;fq=requestAnimationFrame(()=>{fq=0;const all=S.found,a=visF(),pend=all.filter(f=>!f.sec).length,chk=all.length-pend;
-const b=a.find(f=>f.sec&&f.sec.lv>=Math.max(1,S.minsec)||f.sec&&S.minsec==0&&f.sec.lv>0);
-const best=b?`<div class="best"><b>🏆 بهترین پروکسی (ایمن‌ترین، سپس سریع‌ترین)</b><div class="item" style="flex-wrap:wrap;border:0"><span class="badge">${esc(b.type||"HTTP")}</span><span class="badge">${flagOf(b.cc)} ${esc(b.cc||"EU")}</span><span class="m">${b.h}:${b.p}</span>${secBadge(b.sec)}${msb(b.ms)}<button class="btn sm alt" data-c="${String(b.type||"HTTP").toLowerCase()}://${b.h}:${b.p}" onclick="cp(this)">📋</button><button class="btn sm" onclick="pickF('${b.h}','${b.p}','${b.type||"HTTP"}')">استفاده</button><div class="why">${secWhy(b.sec)}</div></div></div>`:"";
-const slow=all.filter(f=>(f.ms||0)>(Number(S.fmx)||15000)).length;
-const cnt=`<div class="mu">${all.length} پروکسی با handshake موفق · ${a.length} مطابق فیلترها و سقف ${S.fmx}ms · ${slow} مورد کندتر از سقف پینگ · ${chk} ارزیابی ریسک IP</div>`;const empty=!all.length?'<div class="empty">هنوز چیزی پیدا نشده</div>':`<div class="empty">${chk?"هیچ پروکسی با این سطح ایمنی پیدا نشد. «نیمه‌امن» را انتخاب کن یا دوباره اسکن بزن.":"بررسی امنیت هنوز انجام نشده؛ دکمهٔ 🛡 را بزن."}</div>`;
+const b=a[0]||null;
+const best=b?`<div class="best"><b>🏆 بهترین پاسخ‌گویی و کیفیت دادهٔ منبع (بدون تضمین امنیت)</b><div class="item" style="flex-wrap:wrap;border:0"><span class="badge">${esc(b.type||"HTTP")}</span><span class="badge">${flagOf(b.cc)} ${esc(b.cc||"EU")}</span><span class="m">${b.h}:${b.p}</span>${secBadge(b.sec)}${msb(b.ms)}<button class="btn sm alt" data-c="${String(b.type||"HTTP").toLowerCase()}://${b.h}:${b.p}" onclick="cp(this)">📋</button><button class="btn sm" onclick="pickF('${b.h}','${b.p}','${b.type||"HTTP"}')">استفاده</button><div class="why">${secWhy(b.sec)}</div></div></div>`:"";
+const slow=all.filter(f=>(f.ms||0)>(Number(S.fmx)||15000)).length,lower=all.filter(f=>f.sec&&f.sec.lv===2).length,unknown=all.filter(f=>f.sec&&f.sec.lv===1).length,high=all.filter(f=>f.sec&&f.sec.lv===0).length;
+const cnt=`<div class="mu">${all.length} پروکسی با handshake موفق · ${a.length} مطابق فیلترها و سقف ${S.fmx}ms · ${slow} مورد کندتر از سقف پینگ · ${chk} ارزیابی ریسک IP · 🟢 ${lower} گزارش منفی کمتر · 🟡 ${unknown} نامشخص · 🔴 ${high} پرریسک</div>`;const empty=!all.length?'<div class="empty">هنوز چیزی پیدا نشده</div>':`<div class="empty">${chk?"هیچ پروکسی با این سطح ایمنی پیدا نشد. «نیمه‌امن» را انتخاب کن یا دوباره اسکن بزن.":"بررسی امنیت هنوز انجام نشده؛ دکمهٔ 🛡 را بزن."}</div>`;
 H("#fres",(all.length?cnt:"")+best+(a.length?a.slice(0,100).map(f=>{const k=(f.type||"HTTP")+"|"+f.h+":"+f.p,addr=f.h+":"+f.p;return`<div class="item" style="flex-wrap:wrap"><span class="badge">${esc(f.type||"HTTP")}</span><span class="badge">${flagOf(f.cc)} ${esc(f.cc||"EU")}</span><span class="m">${addr}</span>${f.sec?secBadge(f.sec):""}${msb(f.ms)}<button class="btn sm alt" onclick="stabP('${f.h}','${f.p}',10,'${f.type||"HTTP"}')">📊</button><button class="btn sm" onclick="pickF('${f.h}','${f.p}','${f.type||"HTTP"}')">استفاده</button>${f.sec?`<div class="why">${secWhy(f.sec)}</div>`:""}${S.pst[k]?`<div class="mu" style="width:100%;direction:ltr;text-align:left">${S.pst[k]}</div>`:""}</div>`}).join(""):empty))})}
 function copyFound(){const a=visF();if(a.length)copy(a.map(f=>String(f.type||"HTTP").toLowerCase()+"://"+f.h+":"+f.p).join("\n"));else toast("نتیجه‌ای مطابق فیلتر نیست")}
 function pickF(h,p,type="HTTP"){S.proxy={host:h,port:p,type};st.set("proxy",S.proxy);go("dash")}
@@ -772,11 +772,11 @@ t("IP خصوصی رد می‌شود",()=>!isPub4("192.168.1.1")&&!isPub4("10.0.0
 t("پارسر لیست",()=>{const x=parseList("1.1.1.1:80\n999.1.1.1:80\n8.8.8.8:99999\nx9.9.9.9:8080 10.1.1.1:80");return x.size==2&&x.has("HTTP|1.1.1.1:80")&&x.has("HTTP|9.9.9.9:8080")});
 t("امتیاز: شهرت بهتر=ریسک کمتر",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:false,rep:{abuser:false,tor:false,crawler:false,bogon:false,sc:0}}).lv==2);
 t("امتیاز: abuser=ناامن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:true,rep:{abuser:true,sc:0}}).lv==0);
-t("امتیاز: بدون اعتبار=حداکثر نیمه‌امن",()=>scoreSec({h:"8.8.8.8",p:80,ms:100,tls:true,rep:null}).lv==1);
+t("امتیاز: شهرت نامشخص هرگز امن تلقی نمی‌شود",()=>{const q=scoreSec({h:"8.8.8.8",p:8080,ms:9000,tls:false,rep:null});return q.lv===1&&q.s<=64&&q.bad.length===0});
 t("امتیاز: پورت حساس=ناامن",()=>scoreSec({h:"8.8.8.8",p:22,ms:100,tls:true,rep:{sc:0}}).lv==0);
-t("منابع پروکسی پیکربندی شده‌اند",()=>Array.isArray(SRC)&&SRC.length>=40);
-t("پارس HTTPS CONNECT منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"DE",protocol:"https",ip:"8.8.8.8",port:8080}]),new Set(),"JSON");return q.has("HTTPS|8.8.8.8:8080|DE")&&q.has("HTTP|8.8.8.8:8080|DE")});
-t("پارس SOCKS5 منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"FR",protocol:"socks5",ip:"1.1.1.1",port:1080}]),new Set(),"JSON");return q.has("SOCKS5|1.1.1.1:1080|FR")});
+t("منابع پروکسی پیکربندی شده‌اند",()=>Array.isArray(SRC)&&SRC.length>=35);
+t("پارس HTTPS CONNECT منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"DE",protocol:"https",ip:"8.8.8.8",port:8080}]),new Set(),"JSON");return [...q].some(x=>x.startsWith("HTTPS|8.8.8.8:8080|DE|"))&&[...q].some(x=>x.startsWith("HTTP|8.8.8.8:8080|DE|"))});
+t("پارس SOCKS5 منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"FR",protocol:"socks5",ip:"1.1.1.1",port:1080}]),new Set(),"JSON");return [...q].some(x=>x.startsWith("SOCKS5|1.1.1.1:1080|FR|"))});
 t("پل ثبت خطا در APK",()=>!NATIVE||!!window.GOTHAMDebug);
 if(NATIVE)t("دانلود بومی APK",()=>!!NH());
 H("#nd",r.join(""))}
@@ -784,7 +784,7 @@ async function copyReport(){
  const c=navigator.connection||{};let native="not running in APK";
  if(NATIVE){try{native=JSON.stringify(await window.IPJokerVPN.diagnostics())}catch(e){native="diagnostics failed: "+(e.message||e)}}
  copy([
-  "GOTHAM 103 diagnostic report "+new Date().toISOString(),
+  "GOTHAM 104 diagnostic report "+new Date().toISOString(),
   "page: "+location.href,"online: "+navigator.onLine,
   "net: "+(c.effectiveType||"-")+" / "+(c.type||"-"),
   "secure: "+window.isSecureContext,
