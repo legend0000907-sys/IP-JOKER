@@ -468,14 +468,14 @@ function parseProxySource(raw,out,type="HTTP",sourceCountry=""){
    const ip=String(row.ip||row.host||"").trim(),port=Number(row.port);
    const eu=continent.code==="EU"||EU_CODES.has(cc);
    if(S.region==="eu"&&!eu)continue;
-   if(!kinds.length||!isPub4(ip)||!Number.isInteger(port)||port<1||port>65535)continue;
+   if(!kinds.length||!isPub4(ip)||!Number.isInteger(port)||port<1||port>65535||row.username||row.password)continue;
    const uptime=Number(row.uptime_percent)||0;
    const ssl=row.ssl===true||row.https===true;
    const anonymity=String(row.anonymity||"").toLowerCase();
-   const latency=Number(row.latency_ms)||Number(row.timeout)*1000||0;
+   const latency=Number(row.latency_ms)||Number(row.timeout)*1000||0;const checked=Number(row.last_checked)||0;
    const provider=String(row.provider||(row.geolocation?"monosans":"proxyscrape"));
    const countryTag=cc||"ZZ";
-   kinds.forEach(kind=>out.add([kind,ip+":"+port,countryTag,uptime,ssl?1:0,anonymity,latency,provider].join("|")));
+   kinds.forEach(kind=>out.add([kind,ip+":"+port,countryTag,uptime,ssl?1:0,anonymity,latency,provider,checked].join("|")));
   }
   return out;
  }
@@ -564,7 +564,7 @@ async function getTxt(us,sourceType="HTTP",sourceCountry=""){
 V.find=()=>{const b=S.busy.find,fn=S.fn||5000;H("#view",`${HTTPS?NOHTTPS:""}<div class="card"><h3><b>🔎</b>گردآورنده و بررسی HTTP / HTTPS / SOCKS5</h3>
 <div class="mu">چند فهرست مستقل عمومی را ترکیب می‌کند، IPv4های عمومی را نگه می‌دارد و اتصال HTTP CONNECT یا SOCKS5 را واقعاً آزمایش می‌کند. منابع عمومی دائماً تغییر می‌کنند و تضمین امنیت یا پایداری ندارند. HTTP با درخواست HTTPS واقعی و اعتبارسنجی گواهی مقصد آزمایش می‌شود؛ SOCKS5 با مذاکره و CONNECT راه دور. این تست‌ها مالک پراکسی را قابل اعتماد نمی‌کنند و سرعت کامل تونل را به‌تنهایی اثبات نمی‌کنند.</div>
 <div class="row"><select id="fr" onchange="S.region=this.value;st.set(&quot;region&quot;,S.region)"><option value="world" ${S.region==="world"?"selected":""}>🌍 همهٔ کشورها</option><option value="eu" ${S.region==="eu"?"selected":""}>🇪🇺 فقط اروپا</option></select><select id="fn">${[5000,10000,20000].map(v=>`<option value="${v}" ${v==fn?"selected":""}>${v} آی‌پی</option>`).join("")}</select><input id="fm" class="fx" value="${S.fmx}" inputmode="numeric"></div><div class="mu" style="margin-top:-2px">عدد دوم: حداکثر زمان پاسخ تست اتصال (ms)، نه پینگ ICMP. پیش‌فرض ۱۵۰۰۰ برای حذف‌نشدن پراکسی‌های کندتر</div>
-<div class="mu" style="margin-top:6px">🛡 حداقل ایمنی:</div><select id="sm" onchange="S.minsec=+this.value;st.set('minsec',S.minsec);showFound()">${[[2,"🟢 فقط ریسک کمتر (شهرت IP)"],[1,"🟡 ریسک کمتر یا نامشخص"],[0,"🔴 همه (با ریسک)"]].map(x=>`<option value="${x[0]}" ${x[0]==S.minsec?"selected":""}>${x[1]}</option>`).join("")}</select>
+<div class="mu" style="margin-top:6px">🛡 حداقل ایمنی:</div><select id="sm" onchange="S.minsec=+this.value;st.set('minsec',S.minsec);showFound()">${[[2,"🟢 گزارش منفی کمتر (شهرت IP)"],[1,"🟡 ریسک کمتر یا نامشخص"],[0,"🔴 همه (با ریسک)"]].map(x=>`<option value="${x[0]}" ${x[0]==S.minsec?"selected":""}>${x[1]}</option>`).join("")}</select>
 <input id="fu" placeholder="آدرس لیست دلخواه (اختیاری) https://..."><textarea id="ft" placeholder="یا لیست IP:PORT را اینجا بچسبان (اختیاری)" style="min-height:60px"></textarea><div class="mu">یا فایل لیست (txt):</div><input id="ff" type="file" accept=".txt,text/plain" style="font-size:12px"><div class="row"><button class="btn" id="fs" onclick="runFind()" ${b?"disabled":""}>▶️ دانلود و اسکن</button><button class="btn alt" onclick="S.stop=true">⏹ توقف</button></div>
 <div class="bar"><i id="fb" style="width:${S.fp}%"></i></div><div id="fmsg" class="mu">${esc(S.fm)}</div><div class="bar"><i id="sb2" style="width:${S.sp||0}%"></i></div><div id="smsg" class="mu">${esc(S.sm||"")}</div></div>
 <div class="card"><h3><b>🧾</b>بررسی منابع (${SRC.length})</h3><div class="mu">هر منبع را دانلود می‌کند و می‌شمارد چند IP:PORT معتبر و عمومی دارد. منابع خالی/خراب ۱۲ ساعت از اسکن کنار گذاشته می‌شوند.</div><div class="row"><button class="btn alt" id="cb" onclick="checkSrc()" ${S.busy.chk?"disabled":""}>🧪 بررسی همهٔ منابع</button><button class="btn alt" onclick="S.stopC=true">⏹ توقف</button></div><button class="btn alt full" onclick="st.set('dead',null);toast('لیست منابع خراب پاک شد')">♻️ بازنشانی منابع کنارگذاشته</button><div class="bar"><i id="cbar" style="width:${S.cp||0}%"></i></div><div id="cmsg" class="mu">${S.cm||""}</div><div id="crs"></div></div>
@@ -586,7 +586,7 @@ async function stabTopP(){const a=visF().slice(0,10);if(!a.length)return toast("
 async function secScan(manual){if(S.busy.sec)return;const q=S.found.filter(f=>!f.sec).sort((a,b)=>(b.quality??-1)-(a.quality??-1)||a.ms-b.ms).slice(0,S.secN);if(!q.length){if(manual)toast("چیزی برای بررسی نیست");return}
 S.busy.sec=1;let d=0;const sp=(p,m)=>{S.sp=p;S.sm=m;if(S.tab=="find"){const b=$("#sb2");if(b)b.style.width=p+"%";T("#smsg",m)}};sp(0,`🛡 بررسی امنیت ${q.length} پروکسی...`);
 await pool(q,4,async f=>{try{f.sec=await secOne(f.h,f.p,f.ms)}catch(e){L("ERR","sec "+f.h+": "+(e.message||e));f.sec=scoreSec({h:f.h,p:f.p,ms:f.ms,tls:false,rep:null})}d++;sp(Math.round(d/q.length*100),`🛡 امنیت ${d}/${q.length}`);showFound()},()=>S.stop);
-const g=S.found.filter(f=>f.sec&&f.sec.lv==2).length,m=S.found.filter(f=>f.sec&&f.sec.lv==1).length;sp(100,`🛡 پایان · 🟢 ${g} ایمن · 🟡 ${m} نیمه‌امن`+(Date.now()<S.repOff?" · ⚠️ سرویس اعتبار IP در دسترس نبود؛ نتایج حداکثر نیمه‌امن‌اند":""));S.busy.sec=0;showFound()}
+const g=S.found.filter(f=>f.sec&&f.sec.lv==2).length,m=S.found.filter(f=>f.sec&&f.sec.lv==1).length;sp(100,`🛡 پایان · 🟢 ${g} گزارش منفی کمتر · 🟡 ${m} شهرت تأییدنشده`+(Date.now()<S.repOff?" · ⚠️ سرویس اعتبار IP در دسترس نبود؛ نتایج حداکثر نیمه‌امن‌اند":""));S.busy.sec=0;showFound()}
 const srcName=i=>SRC[i][0];
 function showChk(){const r=S.chk;if(!r){H("#crs","");return}const live=r.filter(x=>x&&x.n>0),dead=r.map((x,i)=>x&&x.n==0?i:-1).filter(i=>i>=0);
 H("#crs",(dead.length?`<div class="r" style="padding:6px 0">❌ ${dead.length} منبع بدون IP معتبر:</div><div class="tiny">${dead.map(i=>esc(srcName(i))).join("<br>")}</div>`:"")+(live.length?`<div class="g" style="padding:6px 0">✅ ${live.length} منبع فعال:</div><div class="tiny">${r.map((x,i)=>x&&x.n>0?esc(srcName(i))+" — "+x.n:"").filter(Boolean).join("<br>")}</div>`:""))}
@@ -610,16 +610,20 @@ function probeFailureClass(message){
  return String(message||"unknown").replace(/\s+/g," ").slice(0,72);
 }
 function candidateRank(item){
- const p=String(item).split("|"),uptime=Number(p[3])||0,ssl=p[4]==="1",anon=p[5]||"",lat=Number(p[6])||0;
- let score=uptime*.55+(ssl?12:0)+(anon==="elite"?18:anon==="anonymous"?8:anon==="transparent"?-18:0);
- if(lat>0)score-=Math.min(18,lat/250);
+ const p=String(item).split("|"),uptime=Number(p[3])||0,ssl=p[4]==="1",anon=p[5]||"",lat=Number(p[6])||0,checked=Number(p[8])||0;
+ const hasMeta=uptime>0||ssl||!!anon||lat>0||checked>0;
+ let score=hasMeta?22:0;
+ score+=uptime*.45+(ssl?10:0)+(anon==="elite"?16:anon==="anonymous"?7:anon==="transparent"?-18:0);
+ if(lat>0)score+=Math.max(-10,14-lat/180);
+ if(checked>0){const age=Math.max(0,(Date.now()/1000-checked)/3600);score+=Math.max(-18,14-age*.7)}
  return score;
 }
 function proxyQuality(f){
- const uptime=Number(f.uptime)||0,anon=String(f.anonymity||"");
- if(!f.uptime&&!f.ssl&&!anon)return null;
- let score=Math.round(uptime*.55+(f.ssl?12:0)+(anon==="elite"?18:anon==="anonymous"?8:anon==="transparent"?-18:0));
- return Math.max(0,Math.min(100,score));
+ const uptime=Number(f.uptime)||0,anon=String(f.anonymity||""),lat=Number(f.sourceLatency)||0;
+ if(!f.uptime&&!f.ssl&&!anon&&!lat)return null;
+ let score=uptime*.45+(f.ssl?10:0)+(anon==="elite"?16:anon==="anonymous"?7:anon==="transparent"?-18:0);
+ if(lat>0)score+=Math.max(-10,14-lat/180);
+ return Math.round(Math.max(0,Math.min(100,score)));
 }
 async function runFind(){
  if(S.busy.find||S.busy.chk)return toast("یک عملیات در حال اجراست");
@@ -662,7 +666,7 @@ async function runFind(){
     let verifiedCountry=cc;
     if(!verifiedCountry&&S.region==="eu"){const geo=await repOf(h);verifiedCountry=String(geo?.cc||"").toUpperCase()}
     if(S.region!=="eu"||EU_CODES.has(verifiedCountry)){
-     const found={h,p,type,cc:verifiedCountry||"ZZ",ms:r.ms,verified:true,target:r.target||"",uptime:Number(pair[3])||0,ssl:pair[4]==="1",anonymity:pair[5]||"",sourceLatency:Number(pair[6])||0,provider:pair[7]||""};
+     const found={h,p,type,cc:verifiedCountry||"ZZ",ms:r.ms,verified:true,target:r.target||"",uptime:Number(pair[3])||0,ssl:pair[4]==="1",anonymity:pair[5]||"",sourceLatency:Number(pair[6])||0,provider:pair[7]||"",lastChecked:Number(pair[8])||0};
      found.quality=proxyQuality(found);S.found.push(found);
      if(S.found.length%4===1)showFound();
     }
