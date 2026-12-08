@@ -304,6 +304,13 @@ nav button:active{transform:scale(.94)}
 @media(min-width:700px){nav{max-width:730px}}
 @media(prefers-reduced-motion:reduce){nav button{transition:none}}
 
+
+/* Android WebView performance: reduce expensive blur and layout work */
+.card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 5px 16px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035)!important}
+nav{-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;box-shadow:0 8px 24px rgba(0,0,0,.32)!important}
+#view{animation:none!important;scroll-behavior:auto}
+.card,.btn,nav button{transition-duration:.12s!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style><script>
 (function(){
   let seq=0; const pending={};
@@ -616,7 +623,7 @@ const SOURCE_URLS=[
  ["Hookzof SOCKS5",["https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt"],"SOCKS5",""],
  ...EU_SOURCE_COUNTRIES.map(([cc,path])=>["ProxyScrape "+cc,[SOURCE_BASE+"countries/"+path+"/data.json"],"JSON",cc])
 ];
-const SRC=SOURCE_URLS;
+const SRC=SOURCE_URLS.slice(0,10);
 const px=u=>["https://api.allorigins.win/raw?url="+encodeURIComponent(u)];
 const host=u=>{try{return new URL(u).hostname}catch(e){return u}};
 const DLE={};
@@ -628,12 +635,14 @@ else if((DLE.http||0)>t/2)m="❌ سایت‌های لیست خطا دادند. �
 else m="❌ اینترنت هست ولی سایت‌های لیست (گیت‌هاب و ...) از این شبکه بسته‌اند. فیلترشکن را روشن کن و دوباره بزن؛ یا لیست را دستی بچسبان / فایل لیست انتخاب کن.";
 L("DL","fail "+JSON.stringify(DLE)+" net="+net);return m}
 async function getTxt(us,sourceType="HTTP",sourceCountry=""){
- const candidates=[...new Set([...us,...us.filter(u=>!String(u).includes("allorigins.win")).flatMap(u=>px(u))])].slice(0,2);
+ // Mirror requests are deliberately deferred until primary feeds fail.
+
+ const candidates=[...new Set(us||[])];
  return await new Promise(resolve=>{
   let pending=candidates.length,settled=false;
   if(!pending)return resolve("");
   for(const u of candidates){
-   nget(u,25000).then(r=>{
+   nget(u,8500).then(r=>{
     if(!r.ok)throw new Error("HTTP "+r.status);
     const t=String(r.text||"").trim();
     if(t.length<8||/<html|<!doctype|rate limit exceeded|repository not found|404: not found/i.test(t.slice(0,500)))throw new Error("پاسخ منبع معتبر نیست");
@@ -648,14 +657,14 @@ async function getTxt(us,sourceType="HTTP",sourceCountry=""){
 }
 V.find=()=>{const b=S.busy.find,fn=S.fn||5000;H("#view",`${HTTPS?NOHTTPS:""}<div class="card"><h3><b>🔎</b>گردآورنده و بررسی HTTP / HTTPS / SOCKS5</h3>
 <div class="mu">چند فهرست مستقل عمومی را ترکیب می‌کند، IPv4های عمومی را نگه می‌دارد و اتصال HTTP CONNECT یا SOCKS5 را واقعاً آزمایش می‌کند. منابع عمومی دائماً تغییر می‌کنند و تضمین امنیت یا پایداری ندارند. HTTP با درخواست HTTPS واقعی و اعتبارسنجی گواهی مقصد آزمایش می‌شود؛ SOCKS5 با مذاکره و CONNECT راه دور. این تست‌ها مالک پراکسی را قابل اعتماد نمی‌کنند و سرعت کامل تونل را به‌تنهایی اثبات نمی‌کنند.</div>
-<div class="row"><select id="fr" onchange="S.region=this.value;st.set(&quot;region&quot;,S.region)"><option value="world" ${S.region==="world"?"selected":""}>🌍 همهٔ کشورها</option><option value="eu" ${S.region==="eu"?"selected":""}>🇪🇺 فقط اروپا</option></select><select id="fn">${[5000,10000,20000].map(v=>`<option value="${v}" ${v==fn?"selected":""}>${v} آی‌پی</option>`).join("")}</select><input id="fm" class="fx" value="${S.fmx}" inputmode="numeric"></div><div class="mu" style="margin-top:-2px">عدد دوم: حداکثر زمان پاسخ تست اتصال (ms)، نه پینگ ICMP. پیش‌فرض ۱۵۰۰۰ برای حذف‌نشدن پراکسی‌های کندتر</div>
+<div class="row"><select id="fr" onchange="S.region=this.value;st.set(&quot;region&quot;,S.region)"><option value="world" ${S.region==="world"?"selected":""}>🌍 همهٔ کشورها</option><option value="eu" ${S.region==="eu"?"selected":""}>🇪🇺 فقط اروپا</option></select><select id="fn">${[300,500,1000,2000].map(v=>`<option value="${v}" ${v==fn?"selected":""}>${v} آی‌پی</option>`).join("")}</select><input id="fm" class="fx" value="${S.fmx}" inputmode="numeric"></div><div class="mu" style="margin-top:-2px">عدد دوم: حداکثر زمان پاسخ تست اتصال (ms)، نه پینگ ICMP. پیش‌فرض ۴۵۰۰ برای حذف‌نشدن پراکسی‌های کندتر</div>
 <div class="mu" style="margin-top:6px">🛡 حداقل ایمنی:</div><select id="sm" onchange="S.minsec=+this.value;st.set('minsec',S.minsec);showFound()">${[[2,"🟢 گزارش منفی کمتر (شهرت IP)"],[1,"🟡 ریسک کمتر یا نامشخص"],[0,"🔴 همه (با ریسک)"]].map(x=>`<option value="${x[0]}" ${x[0]==S.minsec?"selected":""}>${x[1]}</option>`).join("")}</select>
 <input id="fu" placeholder="آدرس لیست دلخواه (اختیاری) https://..."><textarea id="ft" placeholder="یا لیست IP:PORT را اینجا بچسبان (اختیاری)" style="min-height:60px"></textarea><div class="mu">یا فایل لیست (txt):</div><input id="ff" type="file" accept=".txt,text/plain" style="font-size:12px"><div class="row"><button class="btn" id="fs" onclick="runFind()" ${b?"disabled":""}>▶️ دانلود و اسکن</button><button class="btn alt" onclick="S.stop=true">⏹ توقف</button></div>
 <div class="bar"><i id="fb" style="width:${S.fp}%"></i></div><div id="fmsg" class="mu">${esc(S.fm)}</div><div class="bar"><i id="sb2" style="width:${S.sp||0}%"></i></div><div id="smsg" class="mu">${esc(S.sm||"")}</div></div>
 <div class="card"><h3><b>🧾</b>بررسی منابع (${SRC.length})</h3><div class="mu">هر منبع را دانلود می‌کند و می‌شمارد چند IP:PORT معتبر و عمومی دارد. منابع خالی/خراب ۱۲ ساعت از اسکن کنار گذاشته می‌شوند.</div><div class="row"><button class="btn alt" id="cb" onclick="checkSrc()" ${S.busy.chk?"disabled":""}>🧪 بررسی همهٔ منابع</button><button class="btn alt" onclick="S.stopC=true">⏹ توقف</button></div><button class="btn alt full" onclick="st.set('dead',null);toast('لیست منابع خراب پاک شد')">♻️ بازنشانی منابع کنارگذاشته</button><div class="bar"><i id="cbar" style="width:${S.cp||0}%"></i></div><div id="cmsg" class="mu">${S.cm||""}</div><div id="crs"></div></div>
 <div class="card"><h3><b>✅</b>نتایج<span style="flex:1"></span><button class="btn sm alt" onclick="secScan(true)">🛡</button><button class="btn sm alt" onclick="stabTopP()">📊</button><button class="btn sm alt" onclick="copyFound()">کپی</button></h3><div id="fres"></div></div>`);showFound();showChk()};
 let fq=0;
-const visF=()=>{const m=S.minsec,mx=Number(S.fmx)||15000;return[...S.found].filter(f=>(f.ms||0)<=mx&&(m==0||(f.sec&&f.sec.lv>=m))).sort((x,y)=>(y.sec?y.sec.lv:-1)-(x.sec?x.sec.lv:-1)||(y.quality??-1)-(x.quality??-1)||(y.sec?y.sec.s:0)-(x.sec?x.sec.s:0)||x.ms-y.ms)};
+const visF=()=>{const m=S.minsec,mx=Number(S.fmx)||4500;return[...S.found].filter(f=>(f.ms||0)<=mx&&(m==0||(f.sec&&f.sec.lv>=m))).sort((x,y)=>(y.sec?y.sec.lv:-1)-(x.sec?x.sec.lv:-1)||(y.quality??-1)-(x.quality??-1)||(y.sec?y.sec.s:0)-(x.sec?x.sec.s:0)||x.ms-y.ms)};
 function showFound(){if(fq)return;fq=requestAnimationFrame(()=>{fq=0;const all=S.found,a=visF(),pend=all.filter(f=>!f.sec).length,chk=all.length-pend;
 const b=a[0]||null;
 const best=b?`<div class="best"><b>🏆 بهترین پاسخ‌گویی و کیفیت دادهٔ منبع (بدون تضمین امنیت)</b><div class="item" style="flex-wrap:wrap;border:0"><span class="badge">${esc(b.type||"HTTP")}</span><span class="badge">${flagOf(b.cc)} ${esc(b.cc==="ZZ"?"جهانی":b.cc||"نامشخص")}</span><span class="m">${b.h}:${b.p}</span>${b.sec?secBadge(b.sec):'<span class="badge a">ارزیابی شهرت در صف</span>'}${qualityBadge(b)}${msb(b.ms)}<button class="btn sm alt" data-c="${String(b.type||"HTTP").toLowerCase()}://${b.h}:${b.p}" onclick="cp(this)">📋</button><button class="btn sm" onclick="pickF('${b.h}','${b.p}','${b.type||"HTTP"}')">استفاده</button><div class="why">${b.sec?secWhy(b.sec):"کیفیت منبع صرفاً از داده‌های عمومی آپتایم و نوع ناشناس‌بودن می‌آید؛ امنیت را تضمین نمی‌کند."}</div></div></div>`:"";
@@ -713,8 +722,8 @@ function proxyQuality(f){
 async function runFind(){
  if(S.busy.find||S.busy.chk)return toast("یک عملیات در حال اجراست");
  S.busy.find=1;S.stop=false;S.found=[];S.pst={};for(const k in DLE)delete DLE[k];
- const n=Math.max(1,Math.min(20000,+($("#fn")||{}).value||5000));
- const mx=Math.max(100,Math.min(30000,+($("#fm")||{}).value||15000));S.fn=n;S.fmx=mx;S.region=(($("#fr")||{}).value||S.region||"world");st.set("region",S.region);
+ const n=Math.max(1,Math.min(2000,+($("#fn")||{}).value||500));
+ const mx=Math.max(300,Math.min(8000,+($("#fm")||{}).value||4500));S.fn=n;S.fmx=mx;S.region=(($("#fr")||{}).value||S.region||"world");st.set("region",S.region);
  const fsb=$("#fs");if(fsb)fsb.disabled=true;
  S.sp=0;S.sm="";fprog(0,`دانلود از ${SRC.length} منبع...`);showFound();
  const all=new Set;let ok=0,k=0;const pt=($("#ft")||{}).value||"";
@@ -725,7 +734,7 @@ async function runFind(){
   const cu=(($("#fu")||{}).value||"").trim(),base=SRC;
   const srcs=Array.isArray(S.testSources)?S.testSources:(cu?[["custom",[cu,...px(cu)],"HTTP",""],...base]:base);
   S.minsec=0;st.set("minsec",0);
-  await pool(srcs.slice(),6,async([nm,us,srcType,srcCountry])=>{
+  await pool(srcs.slice(0,10),8,async([nm,us,srcType,srcCountry])=>{
    if(S.stop)return;
    const t=await getTxt(us,srcType,srcCountry),before=all.size;
    parseProxySource(t,all,srcType,srcCountry);
@@ -743,7 +752,7 @@ async function runFind(){
   if(!items.length){fprog(0,await failWhy());return}
   L("INFO","Finder candidates: "+items.length+" IP:PORT from "+ok+" sources");
   let done=0;const probeErrors={};
-  await pool(items,8,async item=>{
+  await pool(items.slice(0,Math.min(items.length,2000)),16,async item=>{
    if(S.stop)return;
    const pair=item.split("|"),type=pair.length>1?pair[0]:"HTTP",parts=(pair.length>1?pair[1]:pair[0]).split(":"),cc=String(pair[2]||"").toUpperCase();if(parts.length!==2)return;
    const [h,p]=parts,r=await probe(h,p,mx,type);
@@ -754,7 +763,7 @@ async function runFind(){
     if(S.region!=="eu"||EU_CODES.has(verifiedCountry)){
      const found={h,p,type,cc:verifiedCountry||"ZZ",ms:r.ms,verified:true,target:r.target||"",uptime:Number(pair[3])||0,ssl:pair[4]==="1",anonymity:pair[5]||"",sourceLatency:Number(pair[6])||0,provider:pair[7]||"",lastChecked:Number(pair[8])||0};
      found.quality=proxyQuality(found);S.found.push(found);
-     if(S.found.length%4===1)showFound();
+     if(S.found.length%12===1)showFound();
     }
    }else{
     const reason=probeFailureClass(r.message||"نامشخص");
