@@ -90,7 +90,7 @@ try {
   const mockErrors = [];
   mockPage.on("pageerror", error => mockErrors.push(error.stack || error.message));
   await mockPage.addInitScript(() => {
-    window.IPJokerNative = { postMessage: () => {} };
+
     window.GOTHAMDebug = { postMessage: () => {} };
     const proxyRows = [
       { protocol: "http", ip: "1.1.1.1", port: 8080, country_code: "US", uptime_percent: 97, ssl: true, anonymity: "elite", latency_ms: 180, last_checked: Date.now() / 1000 },
@@ -100,27 +100,35 @@ try {
     const monosansRows = [
       { protocol: "socks5", host: "91.107.179.68", port: 10809, timeout: 0.18, geolocation: { continent: { code: "EU" }, country: { iso_code: "DE" } } },
     ];
-    window.IPJokerVPN = {
-      connect: async () => ({ ok: true, connected: true, internetOk: true, exitIp: "5.255.99.75", message: "mock connected" }),
-      disconnect: async () => ({ ok: true, connected: false }),
-      diagnostics: async () => ({ ok: true, nativeReady: true, connected: false, vpnStatus: "stopped" }),
-      probeProxy: async (_host, _port, _type) => ({ ok: true, ms: 120, target: "mock-judge", message: "mock handshake success" }),
-      fetchText: async url => {
-        if (url.includes("mock.sources/json")) return { ok: true, status: 200, text: JSON.stringify(proxyRows) };
-        if (url.includes("mock.sources/monosans")) return { ok: true, status: 200, text: JSON.stringify(monosansRows) };
-        if (url.includes("mock.sources/http")) return { ok: true, status: 200, text: "9.9.9.9:8080\\n" };
-        if (url.includes("mock.sources/socks5")) return { ok: true, status: 200, text: "5.255.99.75:1080\\n" };
-        if (url.includes("api.ipify.org")) return { ok: true, status: 200, text: JSON.stringify({ ip: "8.8.8.8" }) };
-        if (url.includes("ipwho.is")) return { ok: true, status: 200, text: JSON.stringify({ success: true, ip: "8.8.8.8", country: "United States", flag: { emoji: "🇺🇸" }, city: "Mountain View", connection: { isp: "Mock ISP" } }) };
-        if (url.includes("api.ipapi.is")) return { ok: true, status: 200, text: JSON.stringify({ ip: "8.8.8.8", is_abuser: false, is_tor: false, is_vpn: false, is_crawler: false, is_bogon: false, company: { abuser_score: "0", name: "Mock ISP" }, asn: { abuser_score: "0", org: "Mock ASN" }, location: { country_code: "US" } }) };
-        if (url.includes("monosans/proxy-list")) return { ok: true, status: 200, text: JSON.stringify(monosansRows) };
-        if (url.includes("TheSpeedX") && url.includes("socks5")) return { ok: true, status: 200, text: "9.9.9.9:1080\n" };
-        if (url.includes("TheSpeedX") && url.includes("http")) return { ok: true, status: 200, text: "8.8.4.4:8080\n" };
-        if (url.includes("openproxylist") && url.includes("SOCKS5")) return { ok: true, status: 200, text: "4.2.2.2:1080\n" };
-        if (url.includes("openproxylist") && url.includes("HTTPS_RAW")) return { ok: true, status: 200, text: "4.2.2.1:8080\n" };
-        if (url.includes("hookzof")) return { ok: true, status: 200, text: "208.102.51.6:58208\n" };
-        if (url.includes("/proxies/")) return { ok: true, status: 200, text: JSON.stringify(proxyRows) };
-        return { ok: true, status: 200, text: "ok" };
+    const mockFetchText = async url => {
+      if (url.includes("mock.sources/json")) return { ok: true, status: 200, text: JSON.stringify(proxyRows) };
+      if (url.includes("mock.sources/monosans")) return { ok: true, status: 200, text: JSON.stringify(monosansRows) };
+      if (url.includes("mock.sources/http")) return { ok: true, status: 200, text: "9.9.9.9:8080\\n" };
+      if (url.includes("mock.sources/socks5")) return { ok: true, status: 200, text: "5.255.99.75:1080\\n" };
+      if (url.includes("api.ipify.org")) return { ok: true, status: 200, text: JSON.stringify({ ip: "8.8.8.8" }) };
+      if (url.includes("ipwho.is")) return { ok: true, status: 200, text: JSON.stringify({ success: true, ip: "8.8.8.8", country: "United States", flag: { emoji: "🇺🇸" }, city: "Mountain View", connection: { isp: "Mock ISP" } }) };
+      if (url.includes("api.ipapi.is")) return { ok: true, status: 200, text: JSON.stringify({ ip: "8.8.8.8", is_abuser: false, is_tor: false, is_vpn: false, is_crawler: false, is_bogon: false, company: { abuser_score: "0", name: "Mock ISP" }, asn: { abuser_score: "0", org: "Mock ASN" }, location: { country_code: "US" } }) };
+      if (url.includes("monosans/proxy-list")) return { ok: true, status: 200, text: JSON.stringify(monosansRows) };
+      if (url.includes("TheSpeedX") && url.includes("socks5")) return { ok: true, status: 200, text: "9.9.9.9:1080\\n" };
+      if (url.includes("TheSpeedX") && url.includes("http")) return { ok: true, status: 200, text: "8.8.4.4:8080\\n" };
+      if (url.includes("openproxylist") && url.includes("SOCKS5")) return { ok: true, status: 200, text: "4.2.2.2:1080\\n" };
+      if (url.includes("openproxylist") && url.includes("HTTPS_RAW")) return { ok: true, status: 200, text: "4.2.2.1:8080\\n" };
+      if (url.includes("hookzof")) return { ok: true, status: 200, text: "208.102.51.6:58208\\n" };
+      if (url.includes("/proxies/")) return { ok: true, status: 200, text: JSON.stringify(proxyRows) };
+      return { ok: true, status: 200, text: "ok" };
+    };
+    window.IPJokerNative = {
+      postMessage: raw => {
+        const request = JSON.parse(raw);
+        let result;
+        if (request.action === "fetchText") result = mockFetchText(request.args.url);
+        else if (request.action === "probeProxy") result = Promise.resolve({ ok: true, ms: 120, target: "mock-judge", message: "mock handshake success" });
+        else if (request.action === "diagnostics") result = Promise.resolve({ ok: true, nativeReady: true, connected: false, vpnStatus: "stopped" });
+        else if (request.action === "connect") result = Promise.resolve({ ok: true, connected: true, internetOk: true, exitIp: "5.255.99.75", message: "mock connected" });
+        else if (request.action === "disconnect") result = Promise.resolve({ ok: true, connected: false });
+        else if (request.action === "status") result = Promise.resolve({ ok: true, connected: false, message: "stopped" });
+        else result = Promise.resolve({ ok: true });
+        Promise.resolve(result).then(value => window.__ipjokerResolve(request.id, JSON.stringify(value)));
       },
     };
   });
