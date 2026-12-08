@@ -71,6 +71,13 @@ try {
     assert.ok(await page.locator("#nav button.on").count() === 1, `${tab} tab must have one active navigation item`);
   }
 
+  await page.evaluate(() => render("find"));
+  assert.equal(await page.locator("#fr").inputValue(), "world", "global proxy search is the default");
+  assert.equal(await page.locator("#fm").inputValue(), "15000", "handshake response ceiling is not too strict");
+  assert.ok(await page.locator("#fr option").count() === 2, "global and Europe-only scopes are offered");
+  assert.ok(await page.locator(".card").count() >= 3, "finder has source, controls and results cards");
+
+  await page.evaluate(() => render("set"));
   await page.evaluate(() => selfTest());
   const failedLabels = await page.locator("#nd .r").evaluateAll(nodes => nodes.map(node => node.closest(".kv")?.innerText || node.innerText));
   assert.deepEqual(failedLabels, [], "built-in JavaScript self-tests must all pass: " + failedLabels.join(" | "));
@@ -79,7 +86,7 @@ try {
   assert.ok(theme && theme !== "none", "premium background theme is applied");
   assert.deepEqual(pageErrors, [], "no uncaught JavaScript runtime exceptions");
 
-  console.log("GOTHAM UI smoke test passed: dashboard, 5 tabs, IP lookup, geolocation, self-tests, styling, and no uncaught JS exceptions.");
+  console.log("GOTHAM UI smoke test passed: dashboard, all tabs, premium styling, global/Europe finder controls, IP lookup, geolocation, expanded source parsers, self-tests, and no uncaught JS exceptions.");
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
