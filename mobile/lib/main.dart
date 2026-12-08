@@ -105,7 +105,6 @@ class _IpJokerHomeState extends State<IpJokerHome> {
     final kind = type.toUpperCase();
     const targets = <List<String>>[
       ['www.cloudflare.com', '/cdn-cgi/trace'],
-      ['api.ipify.org', '/?format=json'],
       ['www.gstatic.com', '/generate_204'],
     ];
     final failures = <String>[];
@@ -124,11 +123,11 @@ class _IpJokerHomeState extends State<IpJokerHome> {
           try {
             final request = await client
                 .getUrl(Uri.parse('https://${target[0]}${target[1]}'))
-                .timeout(const Duration(seconds: 7));
+                .timeout(const Duration(seconds: 5));
             request.followRedirects = false;
-            final response = await request.close().timeout(const Duration(seconds: 7));
+            final response = await request.close().timeout(const Duration(seconds: 5));
             final status = response.statusCode;
-            await response.drain<void>().timeout(const Duration(seconds: 3));
+            await response.drain<void>().timeout(const Duration(seconds: 2));
             if (status == HttpStatus.ok || status == HttpStatus.noContent) {
               return {
                 'ok': true,
@@ -154,18 +153,18 @@ class _IpJokerHomeState extends State<IpJokerHome> {
         for (final target in targets) {
           Socket? socket;
           try {
-            socket = await Socket.connect(host, port, timeout: const Duration(seconds: 5));
+            socket = await Socket.connect(host, port, timeout: const Duration(seconds: 4));
             final reader = _SocketReader(socket);
             socket.add([0x05, 0x01, 0x00]);
             await socket.flush();
-            final greeting = await reader.readExact(2).timeout(const Duration(seconds: 4));
+            final greeting = await reader.readExact(2).timeout(const Duration(seconds: 3));
             if (greeting[0] != 0x05 || greeting[1] != 0x00) {
               throw const FormatException('SOCKS5 no-auth negotiation failed');
             }
             final domain = utf8.encode(target[0]);
             socket.add([0x05, 0x01, 0x00, 0x03, domain.length, ...domain, 0x01, 0xBB]);
             await socket.flush();
-            final head = await reader.readExact(4).timeout(const Duration(seconds: 5));
+            final head = await reader.readExact(4).timeout(const Duration(seconds: 4));
             if (head[0] != 0x05 || head[1] != 0x00) {
               throw FormatException('SOCKS5 CONNECT rejected (code ${head[1]})');
             }
@@ -178,7 +177,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
                         ? (await reader.readExact(1)).first
                         : -1;
             if (addrLen < 0) throw const FormatException('Invalid SOCKS5 address type');
-            await reader.readExact(addrLen + 2).timeout(const Duration(seconds: 4));
+            await reader.readExact(addrLen + 2).timeout(const Duration(seconds: 3));
             return {
               'ok': true,
               'status': 200,
@@ -204,7 +203,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
             socket = await SecureSocket.connect(
               host,
               port,
-              timeout: const Duration(seconds: 6),
+              timeout: const Duration(seconds: 4),
               supportedProtocols: const ['http/1.1'],
             );
             final reader = _SocketReader(socket);
@@ -216,7 +215,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
             ));
             await socket.flush();
             final header = utf8.decode(
-              await reader.readHeader().timeout(const Duration(seconds: 7)),
+              await reader.readHeader().timeout(const Duration(seconds: 5)),
               allowMalformed: true,
             );
             final firstLine = header.split('\r\n').first;
@@ -418,6 +417,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
           }
           await _reply(id, {
             'ok': active && exitIp != null,
+            'stage': active ? 'verify-exit-ip' : 'read-vpn-status',
             'connected': active,
             'internetOk': exitIp != null,
             'exitIp': exitIp,
