@@ -258,7 +258,7 @@ const $=s=>document.querySelector(s),H=(s,h)=>{const e=$(s);if(e)e.innerHTML=h;r
 const st={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const THEMES={purple:["گرافیتی","#090d13","#121923","#182231","#293647","#8ba9d8","#c0d0e7"],blue:["آبی","#060a12","#101827","#162135","#263a5c","#3b82f6","#60a5fa"],green:["سبز","#060d09","#101a14","#16261c","#24432f","#10b981","#34d399"],yellow:["زرد","#0d0b05","#1b170d","#251f12","#473c1f","#eab308","#facc15"],red:["قرمز","#0d0607","#1c1012","#27161a","#4a2429","#ef4444","#f87171"]};
 function applyTheme(n){const t=THEMES[n]||THEMES.purple,s=document.documentElement.style;["--bg","--c1","--c2","--bd","--ac","--ac2"].forEach((k,i)=>s.setProperty(k,t[i+1]));const h=t[5];s.setProperty("--rgb",[1,3,5].map(i=>parseInt(h.substr(i,2),16)).join(","));const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t[1]}
-const S={tab:"dash",proxy:st.get("proxy",{host:"",port:"",type:"HTTP"}),saved:st.get("saved",[]),theme:st.get("theme","purple"),log:st.get("gotham.logs",[]),errors:st.get("gotham.errors",[]),found:[],dns:[],dst:{},pst:{},fmx:2500,minsec:0,secN:60,sp:0,sm:"",cp:0,cm:"",geo:null,busy:{},stop:false,fp:0,fm:"",dp:0,dm:"",arm:0};
+const S={tab:"dash",proxy:st.get("proxy",{host:"",port:"",type:"HTTP"}),saved:st.get("saved",[]),theme:st.get("theme","purple"),log:st.get("gotham.logs",[]),errors:st.get("gotham.errors",[]),found:[],dns:[],dst:{},pst:{},region:st.get("region","world"),fmx:15000,minsec:0,secN:60,sp:0,sm:"",cp:0,cm:"",geo:null,busy:{},stop:false,fp:0,fm:"",dp:0,dm:"",arm:0};
 applyTheme(S.theme);
 const L=(l,m)=>{
  const entry=new Date().toISOString()+" ["+String(l).toUpperCase()+"] "+String(m);
@@ -436,16 +436,27 @@ function parseProxySource(raw,out,type="HTTP",sourceCountry=""){
   if(!Array.isArray(rows))return out;
   for(const row of rows){
    if(!row||typeof row!=="object")continue;
-   const cc=String(row.country_code||sourceCountry||"").toUpperCase();
+   const geo=row.geolocation||{},country=geo.country||{},continent=geo.continent||{};
+   const cc=String(row.country_code||country.iso_code||sourceCountry||"").toUpperCase();
    const proto=String(row.protocol||"").toLowerCase();
    const kinds=proto==="socks5"?["SOCKS5"]:proto==="http"?["HTTP"]:proto==="https"?["HTTPS","HTTP"]:[];
-   const ip=String(row.ip||"").trim(),port=Number(row.port);
-   if(EU_CODES.has(cc)&&kinds.length&&isPub4(ip)&&Number.isInteger(port)&&port>0&&port<=65535)
-    kinds.forEach(kind=>out.add(kind+"|"+ip+":"+port+"|"+cc));
+   const ip=String(row.ip||row.host||"").trim(),port=Number(row.port);
+   const eu=continent.code==="EU"||EU_CODES.has(cc);
+   if(S.region==="eu"&&!eu)continue;
+   if(!kinds.length||!isPub4(ip)||!Number.isInteger(port)||port<1||port>65535)continue;
+   const uptime=Number(row.uptime_percent)||0;
+   const ssl=row.ssl===true||row.https===true;
+   const anonymity=String(row.anonymity||"").toLowerCase();
+   const latency=Number(row.latency_ms)||Number(row.timeout)*1000||0;
+   const provider=String(row.provider||(row.geolocation?"monosans":"proxyscrape"));
+   const countryTag=cc||"ZZ";
+   kinds.forEach(kind=>out.add([kind,ip+":"+port,countryTag,uptime,ssl?1:0,anonymity,latency,provider].join("|")));
   }
   return out;
  }
- return parseList(raw,out,type);
+ const parsed=parseList(raw,new Set,String(type||"HTTP").toUpperCase());
+ parsed.forEach(item=>{const [kind,endpoint]=item.split("|");if(S.region==="eu")return;out.add([kind,endpoint,"ZZ",0,0,"",0,"text-list"].join("|"))});
+ return out;
 }
 // ---------- security engine
 const STDP=new Set([80,8080,3128,8000,8888,8118,443,8443,8081,8082,8088,3129,808,8008,8090,9090,3127,8001,8123]);
@@ -474,15 +485,25 @@ async function secProxy(){const p=rd();if(!p.host||!p.port)return H("#pr",'<span
 H("#pr",'<span class="sk"></span>');const t=await probe(p.host,p.port,6000,p.type||"HTTP"),r=await secOne(p.host,p.port,t.r=="ok"?t.ms:9e9);H("#pr",(t.r=="ok"?"":'<div class="a">⚠️ پروکسی در تست اتصال پاسخ نداد؛ امتیاز فقط بر اساس IP/پورت است.</div>')+secHtml(r))}
 // ---------- finder
 const EU_SOURCE_COUNTRIES=[
- ["AL","al"],["AT","at"],["BE","be"],["BA","ba"],["BG","bg"],["HR","hr"],["CY","cy"],["CZ","cz"],["DK","dk"],["EE","ee"],["FI","fi"],["FR","fr"],["DE","de"],["GR","gr"],["HU","hu"],["IS","is"],["IE","ie"],["IT","it"],["LV","lv"],["LI","li"],["LT","lt"],["LU","lu"],["MT","mt"],["MD","md"],["MC","mc"],["ME","me"],["NL","nl"],["MK","mk"],["NO","no"],["PL","pl"],["PT","pt"],["RO","ro"],["SM","sm"],["RS","rs"],["SK","sk"],["SI","si"],["ES","es"],["SE","se"],["CH","ch"],["TR","tr"],["UA","ua"],["GB","gb"]
+ ["AL","al"],["BG","bg"],["CH","ch"],["CY","cy"],["CZ","cz"],["DE","de"],
+ ["ES","es"],["FI","fi"],["FR","fr"],["GB","gb"],["GR","gr"],["HU","hu"],
+ ["IE","ie"],["IT","it"],["LT","lt"],["LV","lv"],["MD","md"],["NL","nl"],
+ ["NO","no"],["PL","pl"],["PT","pt"],["RO","ro"],["RS","rs"],["SE","se"],
+ ["SI","si"],["SK","sk"],["TR","tr"],["UA","ua"],["XK","xk"]
 ];
 const EU_CODES=new Set(EU_SOURCE_COUNTRIES.map(x=>x[0]));
 const SOURCE_BASE="https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/";
 const SOURCE_URLS=[
+ ["Monosans JSON",["https://raw.githubusercontent.com/monosans/proxy-list/main/proxies.json"],"JSON",""],
  ["ProxyScrape ALL",[SOURCE_BASE+"all/data.json"],"JSON",""],
  ["ProxyScrape HTTP",[SOURCE_BASE+"protocols/http/data.json"],"JSON",""],
- ["ProxyScrape HTTPS-CONNECT",[SOURCE_BASE+"protocols/https/data.json"],"JSON",""],
+ ["ProxyScrape HTTPS",[SOURCE_BASE+"protocols/https/data.json"],"JSON",""],
  ["ProxyScrape SOCKS5",[SOURCE_BASE+"protocols/socks5/data.json"],"JSON",""],
+ ["TheSpeedX HTTP",["https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt"],"HTTP",""],
+ ["TheSpeedX SOCKS5",["https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt"],"SOCKS5",""],
+ ["OpenProxy HTTP",["https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt"],"HTTP",""],
+ ["OpenProxy SOCKS5",["https://raw.githubusercontent.com/roosterkid/openproxylist/main/SOCKS5_RAW.txt"],"SOCKS5",""],
+ ["Hookzof SOCKS5",["https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt"],"SOCKS5",""],
  ...EU_SOURCE_COUNTRIES.map(([cc,path])=>["ProxyScrape "+cc,[SOURCE_BASE+"countries/"+path+"/data.json"],"JSON",cc])
 ];
 const SRC=SOURCE_URLS;
