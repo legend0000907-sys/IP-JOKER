@@ -72,8 +72,8 @@ try {
   }
 
   await page.evaluate(() => selfTest());
-  const failedChecks = await page.locator("#nd .r").count();
-  assert.equal(failedChecks, 0, "built-in JavaScript self-tests must all pass");
+  const failedLabels = await page.locator("#nd .r").evaluateAll(nodes => nodes.map(node => node.closest(".kv")?.innerText || node.innerText));
+  assert.deepEqual(failedLabels, [], "built-in JavaScript self-tests must all pass: " + failedLabels.join(" | "));
 
   const theme = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
   assert.ok(theme && theme !== "none", "premium background theme is applied");
