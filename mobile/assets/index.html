@@ -703,7 +703,7 @@ V.set=()=>{H("#view",`<div class="card"><h3><b>🎨</b>تم رنگی</h3><div cl
 <div class="card"><h3><b>📜</b>گزارش رویدادها</h3>
 <div class="row"><button class="btn alt sm" onclick="copyLogs()">📋 کپی گزارش</button><button class="btn alt sm" onclick="clearLogs()">پاک‌سازی لاگ</button><button class="btn alt sm" onclick="clearErrors()">پاک‌سازی خطا</button></div>
 <div class="kv"><span>رویدادها</span><span>${S.log.length}</span></div><div class="kv"><span>خطاهای ثبت‌شده</span><span>${S.errors.length}</span></div>
-<pre>${esc(S.log.slice(-180).join("\n"))||"هنوز رویدادی ثبت نشده است."}</pre>
+<pre>${esc(S.log.slice(-180).join("\n"))||"هنوز رویدادی ثبت نشده است."}</pre></div>
 <div class="card"><h3><b>🗑</b>داده‌ها</h3><button class="btn dng full" id="clr" onclick="clearAll()">پاک کردن پروکسی‌ها و تنظیمات</button></div>
 <div class="note"><b>نکات اتصال و امنیت:</b> نسخه APK از موتور داخلی sing-box و VPN اندروید استفاده می‌کند. وضعیت اتصال با IP خروجی بررسی می‌شود و تست سرعت از داخل تونل اجرا می‌شود. در تست HTTP درخواست HTTPS و گواهی مقصد بررسی می‌شود؛ برای SOCKS5 و HTTPS-proxy مرحلهٔ مذاکره/CONNECT بررسی می‌شود. پراکسی‌های عمومی ناشناس‌اند؛ امتیاز شهرت IP امنیت، عدم ثبت لاگ یا قابل اعتماد بودن اپراتور را تضمین نمی‌کند. برای بانک، رمزها و اطلاعات حساس از آن‌ها استفاده نکن.</div>`)};
 async function bridgeDiag(){
@@ -762,6 +762,6 @@ async function copyReport(){
   "--- event log ---",...S.log.slice(-350)
  ].join("\\n"))
 }
-function clearAll(){if(Date.now()-S.arm>3000){S.arm=Date.now();T("#clr","مطمئنی؟ دوباره بزن");return}try{localStorage.clear()}catch(e){}S.saved=[];S.proxy={host:"",port:"",type:"HTTP"};S.theme="purple";applyTheme("purple");toast("پاک شد");V.set()}
+function clearAll(){if(Date.now()-S.arm>3000){S.arm=Date.now();T("#clr","مطمئنی؟ دوباره بزن");return}try{localStorage.clear()}catch(e){}S.saved=[];S.log=[];S.errors=[];S.proxy={host:"",port:"",type:"HTTP"};S.theme="purple";applyTheme("purple");st.set("gotham.logs",[]);st.set("gotham.errors",[]);toast("پاک شد");V.set()}
 syncNativeSaved();const t0=location.hash.slice(1);render(V[t0]?t0:"dash");
 </script></body></html>
