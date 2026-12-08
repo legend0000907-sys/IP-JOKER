@@ -66,6 +66,14 @@ jobs:
           PY
           for script in /tmp/gotham-inline-*.js; do node --check "$script"; done
 
+      - name: Install Chromium for UI runtime tests
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run UI runtime smoke tests
+        run: node mobile/test/ui_smoke.mjs
+
       - name: Static analysis
         working-directory: mobile
         run: flutter analyze
