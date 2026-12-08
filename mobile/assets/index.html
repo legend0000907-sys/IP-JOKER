@@ -195,6 +195,30 @@ nav button.on{
  *,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 
+/* Universal iOS-inspired controls and content polish */
+.top-brand .dev{font-size:9px;letter-spacing:1.6px;color:#aab8ca}
+.card{transition:border-color .18s ease,transform .18s ease}
+.card h3{letter-spacing:.15px}
+#view>.card:first-child{margin-top:3px}
+#view>.card:last-child{margin-bottom:20px}
+#connectBtn{min-height:48px;font-size:15px;letter-spacing:.1px;background:linear-gradient(145deg,#c3d2e8,#809dc5);color:#101a28;box-shadow:0 8px 22px rgba(106,137,180,.22)}
+#disconnectBtn{min-height:48px;background:rgba(222,112,123,.08);border:1px solid rgba(222,112,123,.20);color:#eaa0a8}
+#speedBtn{margin-top:8px}
+input[type=file]{padding:10px;background:rgba(4,8,13,.4);border:1px dashed rgba(173,195,222,.24)}
+input[type=file]::file-selector-button{border:0;border-radius:9px;padding:8px 11px;background:rgba(139,169,216,.18);color:#dce7f7;margin-inline-end:10px}
+select{appearance:none;-webkit-appearance:none;padding-inline-start:38px;background-repeat:no-repeat;background-position:14px center}
+textarea{line-height:1.75}
+.row>.btn{min-width:0}
+.btn.full{min-height:44px}
+.card .mu{line-height:1.9}
+#fres .item,#dr .item{border-radius:13px}
+#fres .item:active{background:rgba(255,255,255,.025)}
+#fmsg,#smsg,#cmsg,#dm,#am{padding-top:5px}
+.best{background:linear-gradient(135deg,rgba(104,201,154,.075),rgba(18,25,35,.18));border-color:rgba(104,201,154,.20)}
+.best b{display:block;color:#b4e1c9;font-weight:720;line-height:1.8}
+#view .note{color:#d7c6a9}
+#view .kv span:first-child{color:#9baabd}
+@media(prefers-reduced-motion:reduce){.card,.btn{transition:none!important}}
 </style><script>
 (function(){
   let seq=0; const pending={};
@@ -550,7 +574,7 @@ function showFound(){if(fq)return;fq=requestAnimationFrame(()=>{fq=0;const all=S
 const b=a[0]||null;
 const best=b?`<div class="best"><b>🏆 بهترین پاسخ‌گویی و کیفیت دادهٔ منبع (بدون تضمین امنیت)</b><div class="item" style="flex-wrap:wrap;border:0"><span class="badge">${esc(b.type||"HTTP")}</span><span class="badge">${flagOf(b.cc)} ${esc(b.cc==="ZZ"?"جهانی":b.cc||"نامشخص")}</span><span class="m">${b.h}:${b.p}</span>${b.sec?secBadge(b.sec):'<span class="badge a">ارزیابی شهرت در صف</span>'}${qualityBadge(b)}${msb(b.ms)}<button class="btn sm alt" data-c="${String(b.type||"HTTP").toLowerCase()}://${b.h}:${b.p}" onclick="cp(this)">📋</button><button class="btn sm" onclick="pickF('${b.h}','${b.p}','${b.type||"HTTP"}')">استفاده</button><div class="why">${b.sec?secWhy(b.sec):"کیفیت منبع صرفاً از داده‌های عمومی آپتایم و نوع ناشناس‌بودن می‌آید؛ امنیت را تضمین نمی‌کند."}</div></div></div>`:"";
 const slow=all.filter(f=>(f.ms||0)>(Number(S.fmx)||15000)).length,lower=all.filter(f=>f.sec&&f.sec.lv===2).length,unknown=all.filter(f=>f.sec&&f.sec.lv===1).length,high=all.filter(f=>f.sec&&f.sec.lv===0).length;
-const cnt=`<div class="mu">${all.length} پروکسی با handshake موفق · ${a.length} مطابق فیلترها و سقف ${S.fmx}ms · ${slow} مورد کندتر از سقف پینگ · ${chk} ارزیابی ریسک IP · 🟢 ${lower} گزارش منفی کمتر · 🟡 ${unknown} نامشخص · 🔴 ${high} پرریسک</div>`;const empty=!all.length?'<div class="empty">هنوز چیزی پیدا نشده</div>':`<div class="empty">${chk?"هیچ پروکسی با این سطح ایمنی پیدا نشد. «نیمه‌امن» را انتخاب کن یا دوباره اسکن بزن.":"بررسی امنیت هنوز انجام نشده؛ دکمهٔ 🛡 را بزن."}</div>`;
+const cnt=`<div class="mu">${all.length} پروکسی با handshake موفق · ${a.length} مطابق فیلترها · سقف زمان پاسخ ${S.fmx}ms · ${slow} مورد کندتر از سقف زمان پاسخ · ${chk} ارزیابی ریسک IP · 🟢 ${lower} گزارش منفی کمتر · 🟡 ${unknown} نامشخص · 🔴 ${high} پرریسک</div>`;const empty=!all.length?'<div class="empty">هنوز چیزی پیدا نشده</div>':`<div class="empty">${chk?"پروکسی‌ای با این سطح فیلتر پیدا نشد؛ فیلتر ریسک یا منطقه را بازتر کن.":"بررسی شهرت هنوز انجام نشده؛ دکمهٔ 🛡 را بزن."}</div>`;
 H("#fres",(all.length?cnt:"")+best+(a.length?a.slice(0,100).map(f=>{const k=(f.type||"HTTP")+"|"+f.h+":"+f.p,addr=f.h+":"+f.p;return`<div class="item" style="flex-wrap:wrap"><span class="badge">${esc(f.type||"HTTP")}</span><span class="badge">${flagOf(f.cc)} ${esc(f.cc==="ZZ"?"جهانی":f.cc||"نامشخص")}</span><span class="m">${addr}</span>${f.sec?secBadge(f.sec):""}${qualityBadge(f)}${f.uptime?`<span class="badge">آپتایم ${Math.round(f.uptime)}%</span>`:""}${msb(f.ms)}<button class="btn sm alt" onclick="stabP('${f.h}','${f.p}',10,'${f.type||"HTTP"}')">📊</button><button class="btn sm" onclick="pickF('${f.h}','${f.p}','${f.type||"HTTP"}')">استفاده</button>${f.sec?`<div class="why">${secWhy(f.sec)}</div>`:""}${S.pst[k]?`<div class="mu" style="width:100%;direction:ltr;text-align:left">${S.pst[k]}</div>`:""}</div>`}).join(""):empty))})}
 function copyFound(){const a=visF();if(a.length)copy(a.map(f=>String(f.type||"HTTP").toLowerCase()+"://"+f.h+":"+f.p).join("\n"));else toast("نتیجه‌ای مطابق فیلتر نیست")}
 function pickF(h,p,type="HTTP"){S.proxy={host:h,port:p,type};st.set("proxy",S.proxy);go("dash")}
@@ -777,6 +801,9 @@ t("امتیاز: پورت حساس=ناامن",()=>scoreSec({h:"8.8.8.8",p:22,ms
 t("منابع پروکسی پیکربندی شده‌اند",()=>Array.isArray(SRC)&&SRC.length>=35);
 t("پارس HTTPS CONNECT منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"DE",protocol:"https",ip:"8.8.8.8",port:8080}]),new Set(),"JSON");return [...q].some(x=>x.startsWith("HTTPS|8.8.8.8:8080|DE|"))&&[...q].some(x=>x.startsWith("HTTP|8.8.8.8:8080|DE|"))});
 t("پارس SOCKS5 منبع",()=>{const q=parseProxySource(JSON.stringify([{country_code:"FR",protocol:"socks5",ip:"1.1.1.1",port:1080}]),new Set(),"JSON");return [...q].some(x=>x.startsWith("SOCKS5|1.1.1.1:1080|FR|"))});
+t("پارس رکورد Monosans",()=>{const keep=S.region;S.region="world";const q=parseProxySource(JSON.stringify([{protocol:"socks5",host:"9.9.9.9",port:1080,timeout:0.2,geolocation:{continent:{code:"EU"},country:{iso_code:"DE"}}}]),new Set(),"JSON");S.region=keep;return [...q].some(x=>x.startsWith("SOCKS5|9.9.9.9:1080|DE|"))});
+t("فیلتر اروپا",()=>{const keep=S.region;S.region="eu";const q=parseProxySource(JSON.stringify([{protocol:"http",ip:"8.8.8.8",port:8080,country_code:"US"}]),new Set(),"JSON");S.region=keep;return q.size===0});
+t("رتبه‌بندی دادهٔ منبع",()=>candidateRank("HTTP|1.1.1.1:80|DE|95|1|elite|120|test")>candidateRank("HTTP|1.1.1.2:80|DE|10|0|transparent|2400|test"));
 t("پل ثبت خطا در APK",()=>!NATIVE||!!window.GOTHAMDebug);
 if(NATIVE)t("دانلود بومی APK",()=>!!NH());
 H("#nd",r.join(""))}
