@@ -116,7 +116,7 @@ class _IpJokerHomeState extends State<IpJokerHome> {
         final authority = host.contains(':') ? '[$host]:$port' : '$host:$port';
         for (final target in targets) {
           final client = HttpClient()
-            ..connectionTimeout = const Duration(seconds: 5)
+            ..connectionTimeout = const Duration(seconds: 4)
             ..idleTimeout = const Duration(seconds: 2)
             ..userAgent = 'GOTHAM-Proxy-Check/2.0'
             ..findProxy = (_) => 'PROXY $authority';
